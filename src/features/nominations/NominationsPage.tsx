@@ -244,7 +244,11 @@ export function NominationsPage() {
     edition.error ?? categories.error ?? nominees.error ?? nominations.error ?? participants.error
   if (error) return <ErrorAlert error={error} />
 
-  const open = (categories.data ?? []).filter((c) => c.status === 'nominations_open')
+  // Las categorías de «todos los miembros» no se nominan: solo se votan
+  const open = (categories.data ?? []).filter(
+    (c) => c.status === 'nominations_open' && !c.all_members,
+  )
+  const onlyAllMembers = (categories.data ?? []).some((c) => c.all_members)
   const currentEdition = edition.data
 
   return (
@@ -254,9 +258,15 @@ export function NominationsPage() {
         subtitle="Propón a quién o qué merece cada premio. El admin revisa las propuestas nuevas antes de la votación."
       />
       {!currentEdition || open.length === 0 ? (
-        <EmptyState icon="📝" title="Todavía no hay categorías">
-          El admin está preparando los premios. Vuelve en un rato.
-        </EmptyState>
+        onlyAllMembers ? (
+          <EmptyState icon="👥" title="Aquí no hay nada que nominar">
+            En los premios de esta gala todos los miembros son candidatos. Solo tendrás que votar.
+          </EmptyState>
+        ) : (
+          <EmptyState icon="📝" title="Todavía no hay categorías">
+            El admin está preparando los premios. Vuelve en un rato.
+          </EmptyState>
+        )
       ) : (
         open.map((category) => (
           <CategoryNominations

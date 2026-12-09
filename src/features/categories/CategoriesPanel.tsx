@@ -40,6 +40,7 @@ function CategoryForm({
   const [description, setDescription] = useState(category?.description ?? '')
   const [kinds, setKinds] = useState<NomineeKind[]>(category?.allowed_kinds ?? [...nomineeKinds])
   const [limit, setLimit] = useState(String(category?.nominations_limit ?? ''))
+  const [allMembers, setAllMembers] = useState(category?.all_members ?? false)
   const [formError, setFormError] = useState<string | null>(null)
 
   const save = useMutation({
@@ -50,6 +51,7 @@ function CategoryForm({
         description: description.trim(),
         allowed_kinds: kinds,
         nominations_limit: limit ? Number(limit) : null,
+        all_members: allMembers,
       }
       if (category) await updateCategory(category.id, values)
       else
@@ -69,7 +71,7 @@ function CategoryForm({
 
   const onSubmit = (event: SubmitEvent) => {
     event.preventDefault()
-    if (kinds.length === 0) {
+    if (!allMembers && kinds.length === 0) {
       setFormError('Elige al menos un tipo de nominado.')
       return
     }
@@ -109,37 +111,54 @@ function CategoryForm({
           setDescription(event.target.value)
         }}
       />
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium text-stone-300">Qué se puede nominar</legend>
-        <div className="flex flex-wrap gap-4">
-          {nomineeKinds.map((kind) => (
-            <Checkbox
-              key={kind}
-              label={nomineeKindLabels[kind]}
-              checked={kinds.includes(kind)}
-              onChange={(event) => {
-                setKinds(
-                  event.target.checked
-                    ? nomineeKinds.filter((k) => k === kind || kinds.includes(k))
-                    : kinds.filter((k) => k !== kind),
-                )
-              }}
-            />
-          ))}
-        </div>
-      </fieldset>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
-          label="Límite de nominaciones por persona"
-          type="number"
-          min={1}
-          hint="Vacío = el de la edición."
-          value={limit}
+      <div className="border-night-600 bg-night-900/50 space-y-1 rounded-lg border p-3">
+        <Checkbox
+          label="👥 Todos los miembros son candidatos"
+          checked={allMembers}
           onChange={(event) => {
-            setLimit(event.target.value)
+            setAllMembers(event.target.checked)
           }}
         />
+        <p className="pl-6 text-sm text-stone-400">
+          Para premios como «Miembro del año»: no sale en nominaciones, todo el grupo entra como
+          candidato y solo se vota.
+        </p>
       </div>
+      {!allMembers && (
+        <>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-stone-300">Qué se puede nominar</legend>
+            <div className="flex flex-wrap gap-4">
+              {nomineeKinds.map((kind) => (
+                <Checkbox
+                  key={kind}
+                  label={nomineeKindLabels[kind]}
+                  checked={kinds.includes(kind)}
+                  onChange={(event) => {
+                    setKinds(
+                      event.target.checked
+                        ? nomineeKinds.filter((k) => k === kind || kinds.includes(k))
+                        : kinds.filter((k) => k !== kind),
+                    )
+                  }}
+                />
+              ))}
+            </div>
+          </fieldset>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField
+              label="Límite de nominaciones por persona"
+              type="number"
+              min={1}
+              hint="Vacío = el de la edición."
+              value={limit}
+              onChange={(event) => {
+                setLimit(event.target.value)
+              }}
+            />
+          </div>
+        </>
+      )}
       {formError && <ErrorAlert error={{ message: formError }} />}
       <ErrorAlert error={save.error} />
       <div className="flex justify-end">
@@ -244,9 +263,13 @@ export function CategoriesPanel() {
                       <p className="mt-1 text-sm text-stone-400">{category.description}</p>
                     )}
                     <div className="mt-2 flex flex-wrap gap-1">
-                      {category.allowed_kinds.map((kind) => (
-                        <Badge key={kind}>{nomineeKindLabels[kind]}</Badge>
-                      ))}
+                      {category.all_members ? (
+                        <Badge tone="gold">👥 Todos los miembros</Badge>
+                      ) : (
+                        category.allowed_kinds.map((kind) => (
+                          <Badge key={kind}>{nomineeKindLabels[kind]}</Badge>
+                        ))
+                      )}
                       <Badge tone="purple">{nomineeCount(category.id)} nominados</Badge>
                     </div>
                   </div>

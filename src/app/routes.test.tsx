@@ -114,6 +114,28 @@ describe('una gala solo enseña su fase actual', () => {
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Nominaciones')
   })
 
+  it('las categorías de todos los miembros no salen al nominar', async () => {
+    tables.editions = [gala('nominations')]
+    tables.categories = [
+      {
+        id: 'c1',
+        edition_id: 'g1',
+        slug: 'miembro-del-ano',
+        name: 'Miembro del año',
+        description: '',
+        position: 1,
+        status: 'nominations_open',
+        allowed_kinds: ['participant'],
+        nominations_limit: null,
+        all_members: true,
+        created_at: '',
+      },
+    ]
+    renderAt('/galas/g1', member)
+    expect(await screen.findByText('Aquí no hay nada que nominar')).toBeInTheDocument()
+    expect(screen.queryByText('Miembro del año')).not.toBeInTheDocument()
+  })
+
   it('en votación', async () => {
     tables.editions = [gala('voting')]
     renderAt('/galas/g1', member)

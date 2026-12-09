@@ -14,6 +14,7 @@ const category: CategoryRow = {
   status: 'voting_open',
   allowed_kinds: ['participant'],
   nominations_limit: null,
+  all_members: false,
   created_at: '',
 }
 

@@ -245,6 +245,94 @@ describe('fases', () => {
   })
 })
 
+describe('categorías con todos los miembros', () => {
+  const create = (tx: Tx, status: string) =>
+    scalar<string>(
+      tx,
+      `insert into public.categories (edition_id, slug, name, status, all_members, allowed_kinds)
+       values ($1, 'miembro-del-ano', 'Miembro del año', $2::public.category_status, true,
+               array['text']::public.nominee_kind[])
+       returning id as v`,
+      [editionId, status],
+    )
+
+  it('todos los miembros entran como candidatos aprobados', async () => {
+    const result = await asUser(db, user('admin'), async (tx) => {
+      const id = await create(tx, 'voting_open')
+      const nominees = await tx.query<{ status: string; kind: string }>(
+        'select status, kind from public.nominees where category_id = $1',
+        [id],
+      )
+      const kinds = await scalar<string>(
+        tx,
+        'select allowed_kinds::text as v from public.categories where id = $1',
+        [id],
+      )
+      const members = await scalar<number>(tx, 'select count(*)::int as v from public.participants')
+      return { nominees: nominees.rows, kinds, members }
+    })
+    expect(result.nominees).toHaveLength(result.members)
+    expect(new Set(result.nominees.map((n) => `${n.kind}:${n.status}`))).toEqual(
+      new Set(['participant:approved']),
+    )
+    expect(result.kinds).toBe('{participant}')
+  })
+
+  it('un miembro nuevo también entra', async () => {
+    const found = await asUser(db, user('admin'), async (tx) => {
+      const id = await create(tx, 'voting_open')
+      const newcomer = await scalar<string>(
+        tx,
+        `insert into public.participants (username, display_name) values ('ivan', 'Iván') returning id as v`,
+      )
+      return scalar<number>(
+        tx,
+        'select count(*)::int as v from public.nominees where category_id = $1 and participant_id = $2',
+        [id, newcomer],
+      )
+    })
+    expect(found).toBe(1)
+  })
+
+  it('nadie puede nominar en ellas', async () => {
+    const message = await asUser(db, user('admin'), async (tx) => {
+      const id = await create(tx, 'nominations_open')
+      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user('ana')])
+      return errorOf(
+        tx.query(`select public.propose_nominee($1, 'participant', null, $2)`, [
+          id,
+          participant('bruno'),
+        ]),
+      )
+    })
+    expect(message).toMatch(/no se nomina/)
+  })
+
+  it('se vota a un miembro, pero no a uno mismo', async () => {
+    const outcome = await asUser(db, user('admin'), async (tx) => {
+      const id = await create(tx, 'voting_open')
+      const target = (username: string) =>
+        scalar<string>(
+          tx,
+          'select id as v from public.nominees where category_id = $1 and participant_id = $2',
+          [id, participant(username)],
+        )
+      const bruno = await target('bruno')
+      const self = await target('ana')
+      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user('ana')])
+      await tx.query(
+        'insert into public.votes (category_id, participant_id, nominee_id) values ($1, $2, $3)',
+        [id, participant('ana'), bruno],
+      )
+      const selfVote = await errorOf(
+        tx.query('update public.votes set nominee_id = $1 where category_id = $2', [self, id]),
+      )
+      return selfVote
+    })
+    expect(outcome).toMatch(/votarte a ti mismo/)
+  })
+})
+
 describe('proponer nominados', () => {
   const propose = (tx: Tx, kind: string, name: string | null, participantId?: string) =>
     scalar<string>(tx, `select public.propose_nominee($1, $2::public.nominee_kind, $3, $4) as v`, [

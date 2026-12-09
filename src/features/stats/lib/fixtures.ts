@@ -26,6 +26,7 @@ export const category = (id: string, status: CategoryStatus = 'revealed'): Categ
   status,
   allowed_kinds: ['participant', 'text'],
   nominations_limit: null,
+  all_members: false,
   created_at: '',
 })
 

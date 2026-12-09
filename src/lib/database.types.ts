@@ -51,6 +51,8 @@ export type CategoryRow = {
   status: CategoryStatus
   allowed_kinds: NomineeKind[]
   nominations_limit: number | null
+  /** Todos los miembros son candidatos: no se nomina, solo se vota */
+  all_members: boolean
   created_at: string
 }
 
