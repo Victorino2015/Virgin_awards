@@ -1,0 +1,84 @@
+# Base de datos
+
+El esquema está en [`supabase/migrations/`](../supabase/migrations). Toda la seguridad vive en la
+base de datos (triggers y políticas RLS), porque cualquiera puede saltarse el frontend.
+
+## Puesta en marcha en Supabase
+
+1. Crea un proyecto gratuito en [supabase.com](https://supabase.com).
+2. **Authentication > Sign In / Providers > Email**:
+   - Desactiva **Allow new users to sign up**. Las cuentas las crea el admin.
+   - Desactiva **Confirm email**. Los emails son internos y nunca reciben correos.
+3. **SQL Editor**: pega y ejecuta el contenido de
+   `supabase/migrations/20261209000000_esquema_inicial.sql`.
+   Con la CLI de Supabase también vale `npx supabase db push`.
+4. Copia `.env.example` como `.env.local` y rellena `VITE_SUPABASE_URL`,
+   `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` y `SEED_PASSWORD`
+   (**Project Settings > API**).
+5. Carga los datos de ejemplo: `npm run db:seed`. Para recrearlos: `npm run db:seed -- --reset`.
+
+## Tablas
+
+| Tabla          | Contenido                                                        | Clave única                                 |
+| -------------- | ---------------------------------------------------------------- | ------------------------------------------- |
+| `editions`     | Año, nombre, fase, fechas y límite de nominaciones por defecto   | `year`; solo una con `is_active`            |
+| `participants` | Miembros: usuario, nombre visible, rol y cuenta de Supabase Auth | `username`, `user_id`                       |
+| `categories`   | Nombre, descripción, orden, estado, tipos de nominado admitidos  | `edition_id + slug`                         |
+| `nominees`     | Miembro, texto, imagen o vídeo (enlace), estado de moderación    | `category_id + nombre` (sin mayúsculas)     |
+| `nominations`  | Quién propone a quién                                            | `category_id + participant_id + nominee_id` |
+| `votes`        | Quién vota a quién en cada categoría                             | `category_id + participant_id`              |
+
+Las nominaciones y los votos usan una clave foránea compuesta `(nominee_id, category_id)`, que impide
+votar en una categoría a un nominado de otra.
+
+### Estados de una categoría
+
+`draft` → `nominations_open` → `voting_open` → `closed` → `revealed`
+
+- `draft`: solo la ve el admin (sirve también para el premio sorpresa).
+- `nominations_open`: los miembros proponen nominados.
+- `voting_open`: los miembros votan y pueden cambiar su voto.
+- `closed`: votos bloqueados, resultados ocultos.
+- `revealed`: resultados visibles para todos los miembros.
+
+## Reglas (triggers)
+
+| Regla                                                                                   | Dónde              |
+| --------------------------------------------------------------------------------------- | ------------------ |
+| Solo se vota con la categoría en `voting_open`: al cerrarla los votos se bloquean solos | `check_vote`       |
+| Nadie se vota a sí mismo (ni siquiera en una importación)                               | `check_vote`       |
+| Solo se vota a nominados aprobados y no fusionados                                      | `check_vote`       |
+| Solo se nomina con la categoría en `nominations_open` y dentro del límite               | `check_nomination` |
+| Los nominados que propone un miembro entran como `pending` y a su nombre                | `prepare_nominee`  |
+| Cada categoría limita los tipos de nominado (p. ej. solo vídeo)                         | `prepare_nominee`  |
+
+## Quién ve qué (RLS)
+
+| Dato                          | Miembro                                    | Admin |
+| ----------------------------- | ------------------------------------------ | ----- |
+| Ediciones y participantes     | Lectura                                    | Todo  |
+| Categorías                    | Lectura, excepto borradores                | Todo  |
+| Nominados                     | Aprobados y los que propuso él             | Todo  |
+| Nominaciones                  | Las suyas; las de todos tras la revelación | Todo  |
+| Votos                         | El suyo; los de todos tras la revelación   | Todo  |
+| Quién ha votado (sin a quién) | `get_vote_participation(edition_id)`       | Igual |
+
+Sin sesión no se ve nada. Una cuenta de Auth sin fila en `participants` tampoco ve nada.
+
+## Importaciones
+
+Para cargar datos históricos (fase 10), un admin o la conexión directa a la base de datos puede
+saltarse las reglas de fase en una transacción con
+`select set_config('virginawards.bypass_rules', 'on', true)`. La regla de no votarse a sí mismo se
+mantiene siempre.
+
+## Login con usuario
+
+Supabase Auth exige email. Cada usuario se traduce a `usuario@virginawards.local`
+(`src/lib/auth-email.ts`), un dominio reservado que nunca recibe correos.
+
+## Tests
+
+`supabase/tests/database.test.ts` ejecuta la migración real en [PGlite](https://pglite.dev) (PostgreSQL en
+WebAssembly), simula lo mínimo de Supabase (roles y `auth.uid()`), carga los datos de ejemplo y
+comprueba cada regla y política como miembro, como admin y sin sesión. No necesita Docker ni conexión.

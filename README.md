@@ -7,7 +7,7 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 ## Requisitos
 
 - Node.js 22.12 o superior (recomendado 24 LTS)
-- Un proyecto gratuito de [Supabase](https://supabase.com) (a partir de la fase 2)
+- Un proyecto gratuito de [Supabase](https://supabase.com). Ver [docs/base-de-datos.md](docs/base-de-datos.md)
 
 ## Puesta en marcha
 
@@ -37,8 +37,13 @@ src/
   features/     una carpeta por funcionalidad (participants, categories, nominations,
                 voting, stats, gala, admin, data-io)
   shared/       componentes, hooks y utilidades comunes
-  lib/          supabase.ts (único acceso a la base de datos) y env.ts
+  lib/          supabase.ts (único acceso a la base de datos), tipos y utilidades
   test/         configuración de Vitest
+supabase/
+  migrations/   esquema SQL, triggers y políticas RLS
+  tests/        tests de la base de datos con PGlite
+scripts/
+  seed.ts       carga de datos de ejemplo
 ```
 
 ## Despliegue

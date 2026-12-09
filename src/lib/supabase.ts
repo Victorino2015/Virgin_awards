@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { Database } from './database.types'
 import { readSupabaseEnv } from './env'
 
 /**
@@ -6,12 +7,14 @@ import { readSupabaseEnv } from './env'
  * El cliente se crea la primera vez que se pide, para que la web (y los tests)
  * puedan arrancar aunque todavía no haya un proyecto de Supabase configurado.
  */
-let client: SupabaseClient | undefined
+export type Db = SupabaseClient<Database>
 
-export function getSupabase(): SupabaseClient {
+let client: Db | undefined
+
+export function getSupabase(): Db {
   if (!client) {
     const { url, anonKey } = readSupabaseEnv()
-    client = createClient(url, anonKey, {
+    client = createClient<Database>(url, anonKey, {
       auth: { persistSession: true, autoRefreshToken: true },
     })
   }
