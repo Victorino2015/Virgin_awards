@@ -41,6 +41,8 @@ async function ensureUsers(db: SupabaseClient, plan: SeedPlan, password: string)
       password,
       email_confirm: true,
       user_metadata: { username: user.username },
+      // Marca de cuenta creada con la clave secreta: el trigger de registro la deja pasar
+      app_metadata: { provisioned: true },
     })
     if (!error) {
       console.log(`  usuario creado: ${user.username}`)

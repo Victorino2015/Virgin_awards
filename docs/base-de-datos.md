@@ -7,7 +7,8 @@ base de datos (triggers y políticas RLS), porque cualquiera puede saltarse el f
 
 1. Crea un proyecto gratuito en [supabase.com](https://supabase.com).
 2. **Authentication > Sign In / Providers > Email**:
-   - Desactiva **Allow new users to sign up**. Las cuentas las crea el admin.
+   - Activa **Allow new users to sign up**. Solo podrá registrarse quien tenga un código de
+     invitación válido: la base de datos rechaza cualquier otro registro (ver «Acceso»).
    - Desactiva **Confirm email**. Los emails son internos y nunca reciben correos.
 3. **SQL Editor**: ejecuta, **en orden y una sola vez cada uno**, los archivos de
    `supabase/migrations/` (el nombre empieza por la fecha). Con la CLI de Supabase también vale
@@ -73,10 +74,34 @@ saltarse las reglas de fase en una transacción con
 `select set_config('virginawards.bypass_rules', 'on', true)`. La regla de no votarse a sí mismo se
 mantiene siempre.
 
-## Login con usuario
+## Acceso
 
 Supabase Auth exige email. Cada usuario se traduce a `usuario@virginawards.local`
 (`src/lib/auth-email.ts`), un dominio reservado que nunca recibe correos.
+
+Las cuentas se crean con invitación, sin usar la clave secreta en la web:
+
+1. El admin da de alta al participante y genera un código (`admin_create_invite`). En la base de
+   datos solo se guarda su hash.
+2. El miembro entra en `/registro`, escribe usuario, código y la contraseña que quiera.
+3. El trigger `on_auth_user_created` comprueba usuario y código, vincula la cuenta al participante
+   y gasta el código. Si no coinciden, el registro falla entero.
+
+Las cuentas creadas con la clave secreta (seed) llevan `app_metadata.provisioned = true`, que un
+registro normal no puede poner. Si alguien olvida su contraseña, el admin usa «Restablecer acceso»
+(`admin_reset_access`): borra la cuenta, conserva sus votos y genera un código nuevo.
+
+## Funciones para la web
+
+| Función                                      | Quién   | Qué hace                                                  |
+| -------------------------------------------- | ------- | --------------------------------------------------------- |
+| `propose_nominee`                            | Miembro | Propone un nominado o se suma a uno que ya existe         |
+| `admin_set_phase`                            | Admin   | Cambia la fase y mueve con ella las categorías publicadas |
+| `admin_activate_edition`                     | Admin   | Deja una sola edición activa                              |
+| `admin_merge_nominees`                       | Admin   | Fusiona duplicados moviendo nominaciones y votos          |
+| `admin_create_invite` / `admin_reset_access` | Admin   | Códigos de invitación                                     |
+| `admin_delete_participant`                   | Admin   | Borra participante, su cuenta y sus datos                 |
+| `get_vote_participation`                     | Miembro | Quién ha votado en cada categoría, sin decir a quién      |
 
 ## Tests
 

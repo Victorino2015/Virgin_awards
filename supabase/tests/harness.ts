@@ -16,7 +16,12 @@ const supabaseStub = `
   create role authenticated nologin;
   create role service_role nologin bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key, email text unique);
+  create table auth.users (
+    id uuid primary key,
+    email text unique,
+    raw_user_meta_data jsonb not null default '{}',
+    raw_app_meta_data jsonb not null default '{}'
+  );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
@@ -72,10 +77,11 @@ export async function asUserCommit<T>(
 export async function applySeed(db: PGlite, plan: SeedPlan = buildSeedPlan()): Promise<void> {
   await db.transaction(async (tx) => {
     for (const user of plan.users) {
-      await tx.query('insert into auth.users (id, email) values ($1, $2)', [
-        user.id,
-        `${user.username}@test`,
-      ])
+      // Como el seed real: cuentas creadas con la clave secreta (provisioned)
+      await tx.query(
+        `insert into auth.users (id, email, raw_app_meta_data) values ($1, $2, '{"provisioned": true}')`,
+        [user.id, `${user.username}@virginawards.local`],
+      )
     }
     await tx.exec('set local role service_role')
     for (const step of plan.steps) {
@@ -110,4 +116,21 @@ export async function errorOf(promise: Promise<unknown>): Promise<string> {
     return error instanceof Error ? error.message : String(error)
   }
   throw new Error('Se esperaba un error y no lo hubo')
+}
+
+/**
+ * Simula un registro con supabase.auth.signUp: GoTrue inserta en auth.users
+ * con los datos que manda el navegador (nunca app_metadata).
+ */
+export async function signUp(
+  db: PGlite,
+  userId: string,
+  username: string,
+  inviteCode: string,
+): Promise<void> {
+  await db.query(
+    `insert into auth.users (id, email, raw_user_meta_data)
+     values ($1, $2, jsonb_build_object('username', $3::text, 'invite_code', $4::text))`,
+    [userId, `${username}@virginawards.local`, username, inviteCode],
+  )
 }

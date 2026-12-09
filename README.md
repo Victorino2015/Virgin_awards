@@ -4,6 +4,19 @@ Web de los premios anuales del grupo, con formato de Oscar: nominaciones, votaci
 
 La especificación completa está en [docs/especificacion.md](docs/especificacion.md).
 
+## Qué se puede hacer
+
+| Quién | Pantalla       | Qué hace                                                                             |
+| ----- | -------------- | ------------------------------------------------------------------------------------ |
+| Todos | Inicio         | Fase actual, cuenta atrás, lo que te falta por nominar o votar                       |
+| Todos | Nominar        | Proponer miembros, frases, imágenes o vídeos (enlaces), o sumarse a los ya nominados |
+| Todos | Votar          | Un voto por categoría, cambiable mientras esté abierta; los vídeos se ven al votar   |
+| Todos | Estadísticas   | Participación, quién falta por votar, resultados revelados y premios curiosos        |
+| Todos | Gala           | Ganadores revelados con modo sin spoilers                                            |
+| Todos | 🎡 (flotante)  | Ruleta con los miembros o con opciones propias                                       |
+| Admin | Administración | Edición y fases, participantes e invitaciones, categorías, moderación de nominados   |
+| Admin | Presentar gala | Pantalla completa: nominados, sobre con lacre, cuenta atrás, confeti, podio final    |
+
 ## Requisitos
 
 - Node.js 22.12 o superior (recomendado 24 LTS)

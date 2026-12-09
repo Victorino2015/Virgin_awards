@@ -1,2 +1,6 @@
-// Se implementa en su fase correspondiente (ver docs/especificacion.md, sección 7).
-export {}
+export { useAuth, useMe } from './auth-context'
+export { AuthProvider } from './AuthProvider'
+export { LoginPage } from './LoginPage'
+export { ProfilePage } from './ProfilePage'
+export { RegisterPage } from './RegisterPage'
+export { RequireAdmin, RequireAuth } from './RequireAuth'

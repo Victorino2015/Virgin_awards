@@ -82,6 +82,12 @@ export type NominationRow = {
   created_at: string
 }
 
+export type ParticipantInviteRow = {
+  participant_id: string
+  code_hash: string
+  created_at: string
+}
+
 export type VoteRow = {
   id: string
   category_id: string
@@ -138,6 +144,11 @@ export type Database = {
           >,
         ]
       >
+      participant_invites: TableDef<
+        ParticipantInviteRow,
+        'participant_id' | 'code_hash',
+        [Rel<'participant_invites_participant_id_fkey', ['participant_id'], 'participants', ['id']>]
+      >
       votes: TableDef<
         VoteRow,
         'category_id' | 'participant_id' | 'nominee_id',
@@ -159,6 +170,28 @@ export type Database = {
       is_admin: { Args: Record<never, never>; Returns: boolean }
       is_privileged: { Args: Record<never, never>; Returns: boolean }
       bypass_rules: { Args: Record<never, never>; Returns: boolean }
+      admin_create_invite: { Args: { p_participant_id: string }; Returns: string }
+      admin_reset_access: { Args: { p_participant_id: string }; Returns: string }
+      admin_delete_participant: { Args: { p_participant_id: string }; Returns: undefined }
+      admin_activate_edition: { Args: { p_edition_id: string }; Returns: undefined }
+      admin_set_phase: {
+        Args: { p_edition_id: string; p_phase: EditionPhase }
+        Returns: undefined
+      }
+      admin_merge_nominees: {
+        Args: { p_source_id: string; p_target_id: string }
+        Returns: undefined
+      }
+      propose_nominee: {
+        Args: {
+          p_category_id: string
+          p_kind: NomineeKind
+          p_name: string
+          p_participant_id?: string
+          p_media_url?: string
+        }
+        Returns: string
+      }
       get_vote_participation: {
         Args: { p_edition_id: string }
         Returns: { category_id: string; participant_id: string; voted_at: string }[]

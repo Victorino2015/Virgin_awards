@@ -1,2 +1,2 @@
-// Se implementa en su fase correspondiente (ver docs/especificacion.md, sección 7).
-export {}
+export { ModerationPanel } from './ModerationPanel'
+export { NominationsPage } from './NominationsPage'

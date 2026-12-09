@@ -10,6 +10,21 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Librerías base en trozos propios: cambian poco y el navegador las guarda en caché
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          // [\\/] acepta rutas de Windows y de Linux (Cloudflare compila en Linux)
+          if (/[\\/]@supabase[\\/]/.test(id)) return 'supabase'
+          if (/[\\/](react|react-dom|react-router|scheduler)[\\/]/.test(id)) return 'react'
+          if (/[\\/]@tanstack[\\/]/.test(id)) return 'query'
+          return undefined
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
