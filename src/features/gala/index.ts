@@ -1,0 +1,1 @@
+export { GalaPage } from './GalaPage'

@@ -1,0 +1,22 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-gold-300: #f5dc8a;
+  --color-gold-400: #e9c45a;
+  --color-gold-500: #d4a937;
+  --color-gold-600: #b08a24;
+  --color-night-900: #0b0a0f;
+  --color-night-800: #15131c;
+  --color-night-700: #211e2b;
+  --font-display: 'Georgia', 'Times New Roman', serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-night-900 min-h-dvh text-stone-100 antialiased;
+  }
+}
