@@ -89,7 +89,7 @@ export function ProfilePage() {
       </Card>
 
       <Button variant="secondary" onClick={() => void signOut()}>
-        Salir de VirginAwards
+        Salir de Virgin Awards
       </Button>
     </section>
   )

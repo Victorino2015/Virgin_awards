@@ -36,7 +36,7 @@ function CreateGalaForm() {
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
       <TextField
         label="Nombre de la gala"
-        placeholder="VirginAwards 2026, Premios del viaje a Lisboa…"
+        placeholder="Virgin Awards 2026, Premios del viaje a Lisboa…"
         required
         value={name}
         onChange={(event) => {

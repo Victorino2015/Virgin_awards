@@ -25,7 +25,7 @@ export function Layout({ links, account, floating }: LayoutProps) {
             className="font-display text-gold-500 shrink-0 text-lg tracking-[0.25em] sm:text-xl"
           >
             <span className="sm:hidden">VA</span>
-            <span className="hidden sm:inline">VirginAwards</span>
+            <span className="hidden [word-spacing:0.4em] sm:inline">Virgin Awards</span>
           </NavLink>
           <ul className="flex min-w-0 flex-1 gap-4 overflow-x-auto text-xs tracking-[0.2em] uppercase">
             {links.map((link) => (

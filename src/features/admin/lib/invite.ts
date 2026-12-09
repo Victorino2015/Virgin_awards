@@ -14,6 +14,6 @@ export function inviteMessage(origin: string, participant: ParticipantRow, code:
   const link = `${origin}/registro?usuario=${encodeURIComponent(participant.username)}&codigo=${code}`
   return {
     link,
-    text: `¡Hola ${participant.display_name}! 🏆 Ya puedes entrar en VirginAwards.\nCrea tu contraseña aquí: ${link}\nUsuario: ${participant.username}\nCódigo: ${code}`,
+    text: `¡Hola ${participant.display_name}! 🏆 Ya puedes entrar en Virgin Awards.\nCrea tu contraseña aquí: ${link}\nUsuario: ${participant.username}\nCódigo: ${code}`,
   }
 }

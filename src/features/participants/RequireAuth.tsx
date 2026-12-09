@@ -33,7 +33,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 export function RequireAdmin({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth()
   if (!isAdmin) {
-    return <Alert tone="warning">Esta sección es solo para el admin de VirginAwards.</Alert>
+    return <Alert tone="warning">Esta sección es solo para el admin de Virgin Awards.</Alert>
   }
   return children
 }
