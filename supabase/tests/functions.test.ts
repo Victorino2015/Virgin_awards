@@ -177,7 +177,7 @@ describe('fases', () => {
       .query<{ slug: string; status: string }>('select slug, status from public.categories')
       .then((r) => Object.fromEntries(r.rows.map((row) => [row.slug, row.status])))
 
-  it('abrir la votación abre todas las categorías publicadas salvo las reveladas', async () => {
+  it('abrir la votación abre todas las categorías, también los borradores, salvo las reveladas', async () => {
     const result = await asUser(db, user('admin'), async (tx) => {
       await tx.query(`select public.admin_set_phase($1, 'voting')`, [editionId])
       return statuses(tx)
@@ -187,7 +187,7 @@ describe('fases', () => {
       'frase-del-ano': 'voting_open',
       'mejor-video': 'voting_open',
       'momento-epico': 'voting_open',
-      'premio-sorpresa': 'draft',
+      'premio-sorpresa': 'voting_open',
     })
   })
 
@@ -201,7 +201,7 @@ describe('fases', () => {
     expect(result.gala['mejor-video']).toBe('closed')
     expect(result.gala['companero-del-ano']).toBe('revealed')
     expect(result.closed['mejor-video']).toBe('revealed')
-    expect(result.closed['premio-sorpresa']).toBe('draft')
+    expect(result.closed['premio-sorpresa']).toBe('revealed')
   })
 
   it('un miembro no puede cambiar la fase', async () => {
