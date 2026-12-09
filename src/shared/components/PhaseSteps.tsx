@@ -1,20 +1,12 @@
 import type { EditionPhase } from '@/lib/database.types'
 import { galaPhases, phaseLabels } from '@/shared/lib/labels'
 
-const icons: Record<EditionPhase, string> = {
-  setup: '🛠️',
-  nominations: '📝',
-  voting: '🗳️',
-  gala: '🎬',
-  closed: '🏆',
-}
-
 /** Las fases de una gala: las pasadas hechas, la actual resaltada y las siguientes bloqueadas. */
 export function PhaseSteps({ phase }: { phase: EditionPhase }) {
   const current = galaPhases.indexOf(phase)
   return (
     <ol
-      className="grid grid-cols-4 gap-1.5 text-center text-xs sm:text-sm"
+      className="grid grid-cols-4 gap-1 text-center text-[11px] tracking-[0.2em] uppercase sm:text-xs"
       aria-label="Fases de la gala"
     >
       {galaPhases.map((step, index) => {
@@ -23,18 +15,18 @@ export function PhaseSteps({ phase }: { phase: EditionPhase }) {
           <li
             key={step}
             aria-current={state === 'current' ? 'step' : undefined}
-            className={`rounded-lg border px-1 py-2 ${
+            className={`border-t-2 px-1 pt-2 ${
               state === 'current'
-                ? 'border-gold-500 bg-gold-500/15 text-gold-200 font-semibold'
+                ? 'border-gold-500 text-gold-300'
                 : state === 'done'
-                  ? 'border-night-600 text-stone-400'
-                  : 'border-night-700 text-stone-600'
+                  ? 'border-gold-700 text-stone-400'
+                  : 'border-night-600 text-stone-600'
             }`}
           >
-            <span aria-hidden className="block text-base sm:text-lg">
-              {state === 'done' ? '✓' : state === 'locked' ? '🔒' : icons[step]}
-            </span>
+            {state === 'done' && <span aria-hidden>✓ </span>}
+            {state === 'current' && <span aria-hidden>◆ </span>}
             {phaseLabels[step]}
+            {state === 'locked' && <span className="sr-only"> (bloqueada)</span>}
           </li>
         )
       })}

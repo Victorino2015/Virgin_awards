@@ -68,7 +68,7 @@ export function GalasPanel() {
       </Card>
 
       {editions.data.length === 0 ? (
-        <EmptyState icon="🏆" title="Todavía no hay galas" />
+        <EmptyState title="Todavía no hay galas" />
       ) : (
         <ul className="space-y-3">
           {editions.data.map((edition) => (

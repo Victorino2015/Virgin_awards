@@ -218,7 +218,7 @@ export function CategoriesPanel() {
       <ErrorAlert error={move.error} />
 
       {list.length === 0 ? (
-        <EmptyState icon="🏆" title="Todavía no hay categorías">
+        <EmptyState title="Todavía no hay categorías">
           Crea el primer premio: «Mejor vídeo del año», «Frase del año»…
         </EmptyState>
       ) : (

@@ -259,11 +259,11 @@ export function NominationsPage() {
       />
       {!currentEdition || open.length === 0 ? (
         onlyAllMembers ? (
-          <EmptyState icon="👥" title="Aquí no hay nada que nominar">
+          <EmptyState title="Aquí no hay nada que nominar">
             En los premios de esta gala todos los miembros son candidatos. Solo tendrás que votar.
           </EmptyState>
         ) : (
-          <EmptyState icon="📝" title="Todavía no hay categorías">
+          <EmptyState title="Todavía no hay categorías">
             El admin está preparando los premios. Vuelve en un rato.
           </EmptyState>
         )

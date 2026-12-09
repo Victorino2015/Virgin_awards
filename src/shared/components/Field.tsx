@@ -24,7 +24,7 @@ function Wrapper({
 }: FieldProps & { id: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium text-stone-300">
+      <label htmlFor={id} className="text-gold-400 block text-xs tracking-[0.2em] uppercase">
         {label}
       </label>
       {children}

@@ -3,8 +3,9 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '@/features/participants'
 import { NominationsPage } from '@/features/nominations'
 import { VotingPage } from '@/features/voting'
-import { EmptyState, ErrorAlert, PageLoader, PhaseSteps } from '@/shared/components'
+import { DecoDivider, EmptyState, ErrorAlert, PageLoader, PhaseSteps } from '@/shared/components'
 import { useCurrentEdition } from '@/shared/data/queries'
+import { phaseLabels } from '@/shared/lib/labels'
 
 // Gráficos y animaciones solo se descargan al abrir esas fases
 const GalaPage = lazy(() =>
@@ -65,28 +66,26 @@ export function GalaViewPage() {
 
   return (
     <section className="space-y-6">
-      <div className="space-y-3">
-        <Link to="/" className="text-sm text-stone-400 hover:text-stone-200">
-          ← Todas las galas
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-gold-400 text-3xl sm:text-4xl">{gala.name}</h1>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between gap-3 text-xs tracking-[0.2em] uppercase">
+          <Link to="/" className="hover:text-gold-300 text-stone-400">
+            ← Todas las galas
+          </Link>
           {isAdmin && (
-            <Link
-              to={`/admin/galas/${gala.id}`}
-              className="border-night-600 hover:bg-night-700 rounded-lg border px-4 py-2 text-sm text-stone-300"
-            >
-              ⚙️ Gestionar
+            <Link to={`/admin/galas/${gala.id}`} className="text-gold-500 hover:text-gold-300">
+              Gestionar
             </Link>
           )}
+        </div>
+        <div className="text-center">
+          <DecoDivider>{phaseLabels[gala.phase]}</DecoDivider>
+          <h1 className="font-display text-gold-300 mt-3 text-3xl sm:text-5xl">{gala.name}</h1>
         </div>
         <PhaseSteps phase={gala.phase} />
       </div>
 
       {gala.phase === 'setup' && (
-        <EmptyState icon="🛠️" title="Gala en preparación">
-          El admin está preparando los premios.
-        </EmptyState>
+        <EmptyState title="Gala en preparación">El admin está preparando los premios.</EmptyState>
       )}
       {gala.phase === 'nominations' && <NominationsPage />}
       {gala.phase === 'voting' && <VotingPage />}

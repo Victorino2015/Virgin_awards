@@ -1,15 +1,27 @@
 @import 'tailwindcss';
 
+/* Art déco: negro, oro fino, mayúsculas espaciadas y esquinas rectas */
 @theme {
-  --color-gold-300: #f5dc8a;
-  --color-gold-400: #e9c45a;
-  --color-gold-500: #d4a937;
-  --color-gold-600: #b08a24;
-  --color-night-900: #0b0a0f;
-  --color-night-800: #15131c;
-  --color-night-700: #211e2b;
-  --color-night-600: #2e2a3b;
-  --font-display: 'Georgia', 'Times New Roman', serif;
+  --color-gold-300: #e6cf8b;
+  --color-gold-400: #d8b862;
+  --color-gold-500: #c9a54a;
+  --color-gold-600: #a8852f;
+  --color-gold-700: #5e4e26;
+  --color-gold-800: #3b3424;
+  --color-night-900: #0b0b0b;
+  --color-night-800: #121110;
+  --color-night-700: #1a170f;
+  --color-night-600: #3b3424;
+
+  --font-sans: 'Josefin Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Poiret One', 'Josefin Sans', ui-sans-serif, sans-serif;
+
+  --radius-sm: 0px;
+  --radius-md: 1px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 3px;
+  --radius-3xl: 3px;
 }
 
 @layer base {
@@ -19,5 +31,17 @@
 
   body {
     @apply bg-night-900 min-h-dvh text-stone-100 antialiased;
+  }
+
+  ::selection {
+    @apply bg-gold-500 text-night-900;
+  }
+}
+
+@layer utilities {
+  /* Los titulares van siempre en mayúsculas espaciadas */
+  .font-display {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
   }
 }

@@ -223,7 +223,7 @@ function CountdownStage({ onDone }: { onDone: () => void }) {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.4, opacity: 0 }}
             transition={{ duration: 0.45 }}
-            className="font-display text-gold-400 text-[12rem] leading-none drop-shadow-[0_0_40px_rgba(233,196,90,0.5)]"
+            className="font-display text-gold-400 text-[12rem] leading-none"
           >
             {count}
           </motion.span>
@@ -260,7 +260,7 @@ function CategoryStats({
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="border-night-600 bg-night-800/80 space-y-5 rounded-2xl border p-6"
+      className="border-gold-700 bg-night-800/80 space-y-5 border p-6"
     >
       <p className="text-center text-lg text-stone-300">
         Votaron <strong className="text-gold-300">{voters.size}</strong> de {participants.length} (
@@ -270,7 +270,7 @@ function CategoryStats({
         {result.entries
           .filter((entry) => entry.votes > 0)
           .map((entry) => (
-            <li key={entry.nominee.id} className="bg-night-900/60 rounded-xl p-4">
+            <li key={entry.nominee.id} className="border-gold-800 bg-night-900/60 border p-4">
               <p className="text-gold-300 font-semibold">
                 {entry.nominee.name}{' '}
                 <span className="text-sm font-normal text-stone-400">
@@ -347,12 +347,12 @@ function ResultsStage({
                 >
                   {entry.nominee.name}
                 </span>
-                <div className="bg-night-800 h-8 overflow-hidden rounded-full">
+                <div className="bg-night-800 h-6 overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${entry.share * 100}%` }}
                     transition={{ delay: 0.3 + index * 0.15, duration: 0.8, ease: 'easeOut' }}
-                    className={`h-full rounded-full ${win ? 'bg-gold-500' : 'bg-stone-600'}`}
+                    className={`h-full ${win ? 'bg-gold-500' : 'bg-stone-600'}`}
                   />
                 </div>
                 <span className="text-stone-300 tabular-nums">
@@ -613,7 +613,7 @@ export function GalaPresenter() {
         : 'Siguiente'
 
   return (
-    <div className="bg-night-900 fixed inset-0 z-30 flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(212,169,55,0.18),transparent_60%)]">
+    <div className="bg-night-900 fixed inset-0 z-30 flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(201,165,74,0.12),transparent_60%)]">
       <header className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-stone-500">
         <span className="font-display text-gold-500">{edition.data.name}</span>
         <label className="flex items-center gap-2">
@@ -767,7 +767,7 @@ export function GalaPresenter() {
                         initial={{ opacity: 0, rotateY: 90 }}
                         animate={{ opacity: 1, rotateY: 0 }}
                         transition={{ delay: index * 0.4 }}
-                        className="border-night-600 bg-night-800 rounded-xl border p-5 text-center"
+                        className="border-gold-600 bg-night-800 outline-gold-800 border p-5 text-center outline outline-1 outline-offset-4"
                       >
                         <p className="text-5xl">{award.emoji}</p>
                         <p className="font-display text-gold-300 mt-2 text-2xl">{award.title}</p>

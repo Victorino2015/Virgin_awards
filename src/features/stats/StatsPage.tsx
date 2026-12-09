@@ -36,9 +36,9 @@ const REFRESH_MS = 20_000
 
 function ProgressBar({ value, tone = 'gold' }: { value: number; tone?: 'gold' | 'green' }) {
   return (
-    <div className="bg-night-900 h-2 overflow-hidden rounded-full">
+    <div className="bg-night-900 h-1 overflow-hidden">
       <div
-        className={`h-full rounded-full ${tone === 'gold' ? 'bg-gold-500' : 'bg-emerald-500'}`}
+        className={`h-full ${tone === 'gold' ? 'bg-gold-500' : 'bg-emerald-500'}`}
         style={{ width: `${Math.round(value * 100)}%` }}
       />
     </div>
@@ -174,7 +174,7 @@ export function StatsPage() {
       <div className="space-y-4">
         <h2 className="font-display text-gold-300 text-2xl">Participación</h2>
         {byCategory.length === 0 ? (
-          <EmptyState icon="📊" title="Aún no ha empezado la votación" />
+          <EmptyState title="Aún no ha empezado la votación" />
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -261,7 +261,7 @@ export function StatsPage() {
       <div className="space-y-4">
         <h2 className="font-display text-gold-300 text-2xl">Resultados</h2>
         {results.length === 0 ? (
-          <EmptyState icon="✉️" title="Todavía no se ha revelado ningún premio">
+          <EmptyState title="Todavía no se ha revelado ningún premio">
             Los resultados aparecerán aquí a medida que se abran los sobres en la gala.
           </EmptyState>
         ) : (

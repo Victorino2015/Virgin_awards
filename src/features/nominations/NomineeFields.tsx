@@ -32,7 +32,7 @@ export function NomineeFields({ draft, allowedKinds, participants, onChange }: N
               onClick={() => {
                 set({ kind })
               }}
-              className={`rounded-full px-3 py-1 text-sm transition-colors ${
+              className={`border border-transparent px-3 pt-1.5 pb-1 text-sm tracking-[0.12em] uppercase transition-colors ${
                 draft.kind === kind
                   ? 'bg-gold-500 text-night-900 font-semibold'
                   : 'bg-night-700 hover:bg-night-600 text-stone-300'

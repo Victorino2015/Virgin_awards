@@ -43,15 +43,15 @@ export function GalaPage() {
         {isAdmin && (
           <Link
             to={`/admin/galas/${edition.data.id}/presentar`}
-            className="bg-gold-500 text-night-900 hover:bg-gold-400 mb-8 rounded-lg px-4 py-2 font-semibold"
+            className="bg-gold-500 text-night-900 hover:bg-gold-400 mb-8 px-4 pt-2.5 pb-2 text-xs font-semibold tracking-[0.14em] uppercase"
           >
-            🎬 Presentar la gala
+            Presentar la gala
           </Link>
         )}
       </div>
 
       {revealed.length === 0 ? (
-        <EmptyState icon="✉️" title="Los sobres siguen cerrados">
+        <EmptyState title="Los sobres siguen cerrados">
           Los ganadores aparecerán aquí a medida que se revelen en la gala.
         </EmptyState>
       ) : (

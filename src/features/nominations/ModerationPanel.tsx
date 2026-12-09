@@ -251,7 +251,7 @@ export function ModerationPanel() {
       <ErrorAlert error={setStatus.error ?? approveAll.error} />
 
       {visible.length === 0 ? (
-        <EmptyState icon="🗳️" title={onlyPending ? 'Nada pendiente' : 'Sin nominados todavía'} />
+        <EmptyState title={onlyPending ? 'Nada pendiente' : 'Sin nominados todavía'} />
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {visible.map((nominee) => {

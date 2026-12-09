@@ -79,7 +79,7 @@ export function VotingPage() {
       />
 
       {open.length === 0 ? (
-        <EmptyState icon="🗳️" title="No hay categorías en votación">
+        <EmptyState title="No hay categorías en votación">
           Ninguna categoría tiene nominados aprobados todavía.
         </EmptyState>
       ) : (
@@ -92,9 +92,9 @@ export function VotingPage() {
               </span>
               {votedOpen === open.length && <span>🎉 ¡Todo votado!</span>}
             </div>
-            <div className="bg-night-900 h-2 overflow-hidden rounded-full">
+            <div className="bg-night-900 h-1 overflow-hidden">
               <div
-                className="bg-gold-500 h-full rounded-full transition-all"
+                className="bg-gold-500 h-full transition-all"
                 style={{ width: `${(votedOpen / open.length) * 100}%` }}
               />
             </div>
@@ -103,7 +103,7 @@ export function VotingPage() {
                 <a
                   key={category.id}
                   href={`#${category.slug}`}
-                  className={`rounded-full px-3 py-1 text-xs whitespace-nowrap ${
+                  className={`border border-transparent px-3 pt-1.5 pb-1 text-xs tracking-[0.12em] whitespace-nowrap uppercase ${
                     myVotes.has(category.id)
                       ? 'bg-emerald-900/60 text-emerald-200'
                       : 'bg-night-700 text-stone-300'

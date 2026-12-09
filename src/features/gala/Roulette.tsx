@@ -134,7 +134,7 @@ export function RouletteModal({ open, onClose }: { open: boolean; onClose: () =>
                   setRemoved([])
                   setWinner(null)
                 }}
-                className={`rounded-full px-3 py-1 text-sm ${
+                className={`border border-transparent px-3 pt-1.5 pb-1 text-sm tracking-[0.12em] uppercase ${
                   source === value ? 'bg-gold-500 text-night-900 font-semibold' : 'bg-night-700'
                 }`}
               >

@@ -17,6 +17,8 @@
     "db:seed": "node --env-file-if-exists=.env.local scripts/seed.ts"
   },
   "dependencies": {
+    "@fontsource/josefin-sans": "^5.3.1",
+    "@fontsource/poiret-one": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.7",
     "canvas-confetti": "^1.9.4",

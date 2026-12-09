@@ -140,15 +140,15 @@ export function GalaManagerPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to={`/galas/${gala.id}`}
-              className="border-night-600 hover:bg-night-700 rounded-lg border px-4 py-2 text-stone-300"
+              className="border-gold-600 text-gold-300 hover:bg-gold-500/10 border px-4 pt-2.5 pb-2 text-xs tracking-[0.14em] uppercase"
             >
               Ver como miembro
             </Link>
             <Link
               to={`/admin/galas/${gala.id}/presentar`}
-              className="bg-gold-500 text-night-900 hover:bg-gold-400 rounded-lg px-4 py-2 font-semibold"
+              className="bg-gold-500 text-night-900 hover:bg-gold-400 px-4 pt-2.5 pb-2 text-xs font-semibold tracking-[0.14em] uppercase"
             >
-              🎬 Presentar la gala
+              Presentar la gala
             </Link>
           </div>
         </div>

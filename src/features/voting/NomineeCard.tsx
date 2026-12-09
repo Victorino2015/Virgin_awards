@@ -64,7 +64,7 @@ export function NomineeCard({
 
   const base = `flex w-full flex-col gap-3 rounded-xl border p-3 text-left transition-all ${
     selected
-      ? 'border-gold-400 bg-gold-500/10 shadow-[0_0_0_1px] shadow-gold-400'
+      ? 'border-gold-500 bg-night-700 outline outline-1 outline-offset-2 outline-gold-700'
       : 'border-night-600 bg-night-800'
   }`
 
