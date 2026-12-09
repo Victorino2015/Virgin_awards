@@ -1,3 +1,5 @@
+import { normalizeSupabaseUrl } from './supabase-url'
+
 export interface SupabaseEnv {
   url: string
   anonKey: string
@@ -17,11 +19,7 @@ export function readSupabaseEnv(env: Record<string, unknown> = import.meta.env):
   if (typeof anonKey !== 'string' || anonKey.trim() === '') {
     throw new Error('Falta VITE_SUPABASE_ANON_KEY. Copia .env.example como .env.local y rellénalo.')
   }
-  if (!URL.canParse(url)) {
-    throw new Error(`VITE_SUPABASE_URL no es una URL válida: ${url}`)
-  }
-
-  return { url, anonKey }
+  return { url: normalizeSupabaseUrl(url), anonKey: anonKey.trim() }
 }
 
 export function hasSupabaseEnv(env: Record<string, unknown> = import.meta.env): boolean {

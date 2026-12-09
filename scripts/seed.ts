@@ -11,16 +11,25 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { usernameToEmail } from '../src/lib/auth-email.ts'
+import { normalizeSupabaseUrl } from '../src/lib/supabase-url.ts'
 import { seedData } from './seed/data.ts'
 import { buildSeedPlan, seedIds, type SeedPlan } from './seed/plan.ts'
 
 function requireEnv(name: string): string {
-  const value = process.env[name]
-  if (!value) {
-    console.error(`Falta la variable ${name} en .env.local`)
-    process.exit(1)
-  }
+  const value = process.env[name]?.trim()
+  if (!value) throw new Error(`Falta la variable ${name} en .env.local`)
   return value
+}
+
+/** Los errores de Supabase son objetos planos, no instancias de Error. */
+function describeError(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (error && typeof error === 'object' && 'message' in error) {
+    const { message, code } = error as { message: unknown; code?: unknown }
+    const text = typeof message === 'string' ? message : JSON.stringify(message)
+    return typeof code === 'string' && code ? `${text} (${code})` : text
+  }
+  return String(error)
 }
 
 async function ensureUsers(db: SupabaseClient, plan: SeedPlan, password: string) {
@@ -50,14 +59,14 @@ async function reset(db: SupabaseClient, plan: SeedPlan) {
   const editionId = seedIds.edition(seedData.edition.year)
   // Borrar la edición elimina en cascada categorías, nominados, nominaciones y votos
   const { error: editionError } = await db.from('editions').delete().eq('id', editionId)
-  if (editionError) throw editionError
+  if (editionError) throw new Error(describeError(editionError))
 
   const participantIds = seedData.participants.map((p) => seedIds.participant(p.username))
   const { error: participantsError } = await db
     .from('participants')
     .delete()
     .in('id', participantIds)
-  if (participantsError) throw participantsError
+  if (participantsError) throw new Error(describeError(participantsError))
 
   for (const user of plan.users) {
     await db.auth.admin.deleteUser(user.id)
@@ -69,27 +78,24 @@ async function run(db: SupabaseClient, plan: SeedPlan) {
   for (const step of plan.steps) {
     if (step.kind === 'insert') {
       const { error } = await db.from(step.table).insert(step.rows)
-      if (error) throw new Error(`Error insertando en ${step.table}: ${error.message}`)
+      if (error) throw new Error(`Error insertando en ${step.table}: ${describeError(error)}`)
       console.log(`  ${step.table}: ${step.rows.length} filas`)
     } else {
       const { error } = await db
         .from('categories')
         .update({ status: step.status })
         .in('id', step.categoryIds)
-      if (error) throw new Error(`Error cambiando estado a ${step.status}: ${error.message}`)
+      if (error) throw new Error(`Error cambiando estado a ${step.status}: ${describeError(error)}`)
       console.log(`  categorías -> ${step.status}: ${step.categoryIds.length}`)
     }
   }
 }
 
 async function main() {
-  const url = requireEnv('VITE_SUPABASE_URL')
+  const url = normalizeSupabaseUrl(requireEnv('VITE_SUPABASE_URL'))
   const serviceKey = requireEnv('SUPABASE_SERVICE_ROLE_KEY')
   const password = requireEnv('SEED_PASSWORD')
-  if (password.length < 8) {
-    console.error('SEED_PASSWORD debe tener al menos 8 caracteres')
-    process.exit(1)
-  }
+  if (password.length < 8) throw new Error('SEED_PASSWORD debe tener al menos 8 caracteres')
 
   const db = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -104,12 +110,11 @@ async function main() {
       .select('id')
       .eq('year', seedData.edition.year)
       .maybeSingle()
-    if (error) throw error
+    if (error) throw new Error(`No se pudo consultar la base de datos: ${describeError(error)}`)
     if (data) {
-      console.error(
+      throw new Error(
         `Ya existe la edición ${seedData.edition.year}. Usa "npm run db:seed -- --reset" para recrearla.`,
       )
-      process.exit(1)
     }
   }
 
@@ -122,7 +127,9 @@ async function main() {
   )
 }
 
+// Se usa process.exitCode y no se fuerza la salida: en Windows, salir con conexiones
+// abiertas provoca "Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)".
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error)
-  process.exit(1)
+  console.error(`Error: ${describeError(error)}`)
+  process.exitCode = 1
 })

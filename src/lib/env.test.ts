@@ -31,6 +31,24 @@ describe('readSupabaseEnv', () => {
   })
 })
 
+describe('normalización de la URL', () => {
+  it.each([
+    'https://demo.supabase.co/rest/v1/',
+    'https://demo.supabase.co/',
+    '  https://demo.supabase.co  ',
+  ])('acepta "%s" y deja solo el origen', (url) => {
+    expect(readSupabaseEnv({ ...valid, VITE_SUPABASE_URL: url }).url).toBe(
+      'https://demo.supabase.co',
+    )
+  })
+
+  it('rechaza protocolos que no son http(s)', () => {
+    expect(() =>
+      readSupabaseEnv({ ...valid, VITE_SUPABASE_URL: 'ftp://demo.supabase.co' }),
+    ).toThrow(/https/)
+  })
+})
+
 describe('hasSupabaseEnv', () => {
   it('indica si la configuración está completa', () => {
     expect(hasSupabaseEnv(valid)).toBe(true)

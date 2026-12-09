@@ -9,10 +9,11 @@ base de datos (triggers y políticas RLS), porque cualquiera puede saltarse el f
 2. **Authentication > Sign In / Providers > Email**:
    - Desactiva **Allow new users to sign up**. Las cuentas las crea el admin.
    - Desactiva **Confirm email**. Los emails son internos y nunca reciben correos.
-3. **SQL Editor**: pega y ejecuta el contenido de
-   `supabase/migrations/20261209000000_esquema_inicial.sql`.
-   Con la CLI de Supabase también vale `npx supabase db push`.
-4. Copia `.env.example` como `.env.local` y rellena `VITE_SUPABASE_URL`,
+3. **SQL Editor**: ejecuta, **en orden y una sola vez cada uno**, los archivos de
+   `supabase/migrations/` (el nombre empieza por la fecha). Con la CLI de Supabase también vale
+   `npx supabase db push`.
+4. Copia `.env.example` como `.env.local` y rellena `VITE_SUPABASE_URL` (solo
+   `https://xxxx.supabase.co`; si se copia con `/rest/v1/` se corrige sola),
    `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` y `SEED_PASSWORD`
    (**Project Settings > API**).
 5. Carga los datos de ejemplo: `npm run db:seed`. Para recrearlos: `npm run db:seed -- --reset`.

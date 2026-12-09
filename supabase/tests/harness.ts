@@ -8,6 +8,8 @@ const migrationsDir = join(import.meta.dirname, '..', 'migrations')
 /**
  * Lo mínimo de Supabase que necesita la migración: roles, esquema auth y
  * auth.uid() leyendo el JWT de la sesión, igual que en Supabase.
+ * Como en los proyectos nuevos de Supabase, las tablas nuevas NO reciben
+ * permisos automáticos: la migración tiene que concederlos.
  */
 const supabaseStub = `
   create role anon nologin;
@@ -21,8 +23,6 @@ const supabaseStub = `
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
   grant usage on schema public to anon, authenticated, service_role;
-  grant all on all tables in schema public to service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 `
 
 export async function createTestDb(): Promise<PGlite> {
@@ -34,7 +34,6 @@ export async function createTestDb(): Promise<PGlite> {
   for (const file of files) {
     await db.exec(readFileSync(join(migrationsDir, file), 'utf8'))
   }
-  await db.exec('grant all on all tables in schema public to service_role')
   return db
 }
 
