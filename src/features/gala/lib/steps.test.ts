@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { nextStep, opensEnvelope, previousStep, type Step } from './steps'
+import { jumpTargets, nextStep, opensEnvelope, previousStep, type Step } from './steps'
 
 function walk(total: number): Step[] {
   const steps: Step[] = [{ kind: 'intro' }]
   for (let i = 0; i < 20; i++) {
     const last = steps.at(-1)
     if (!last) break
-    let next = nextStep(last, total)
-    // La cuenta atrás termina sola y pasa al sobre
-    if (next.kind === 'category' && next.stage === 'countdown')
-      next = { ...next, stage: 'envelope' }
+    const next = nextStep(last, total)
     if (JSON.stringify(next) === JSON.stringify(last)) break
     steps.push(next)
   }
@@ -23,9 +20,11 @@ describe('pasos de la gala', () => {
     expect(walk(2).map(label)).toEqual([
       'intro',
       '0:nominees',
+      '0:countdown',
       '0:envelope',
       '0:results',
       '1:nominees',
+      '1:countdown',
       '1:envelope',
       '1:results',
       'podium',
@@ -38,9 +37,31 @@ describe('pasos de la gala', () => {
     expect(nextStep({ kind: 'intro' }, 0)).toEqual({ kind: 'podium' })
   })
 
-  it('el botón no salta la cuenta atrás', () => {
-    const countdown: Step = { kind: 'category', index: 0, stage: 'countdown' }
-    expect(nextStep(countdown, 3)).toEqual(countdown)
+  it('se puede saltar la cuenta atrás', () => {
+    expect(nextStep({ kind: 'category', index: 0, stage: 'countdown' }, 3)).toEqual({
+      kind: 'category',
+      index: 0,
+      stage: 'envelope',
+    })
+  })
+
+  it('retrocede paso a paso dentro de una categoría', () => {
+    const at = (stage: 'results' | 'envelope' | 'countdown') =>
+      previousStep({ kind: 'category', index: 0, stage }, 2)
+    expect(at('results')).toEqual({ kind: 'category', index: 0, stage: 'envelope' })
+    expect(at('envelope')).toEqual({ kind: 'category', index: 0, stage: 'nominees' })
+    expect(at('countdown')).toEqual({ kind: 'category', index: 0, stage: 'nominees' })
+  })
+
+  it('se puede ir a cualquier premio, al podio o al final', () => {
+    expect(jumpTargets(2).map(label)).toEqual([
+      'intro',
+      '0:nominees',
+      '1:nominees',
+      'podium',
+      'awards',
+      'end',
+    ])
   })
 
   it('retrocede a los resultados de la categoría anterior', () => {

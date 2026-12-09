@@ -27,7 +27,7 @@ import { formatPercent, plural } from '@/shared/lib/format'
 import { celebrate } from './confetti'
 import { Envelope } from './Envelope'
 import { computePodium } from './lib/podium'
-import { nextStep, opensEnvelope, previousStep, type Step } from './lib/steps'
+import { jumpTargets, nextStep, opensEnvelope, previousStep, stepKey, type Step } from './lib/steps'
 import { RouletteModal } from './Roulette'
 
 interface GalaSetup {
@@ -184,10 +184,18 @@ function SetupScreen({
       </div>
       <p className="text-center text-xs text-stone-500">
         Modo sin spoilers: nadie ve resultados hasta que abres cada sobre. Al abrirlo, esa categoría
-        queda revelada para todos. Avanza con → o espacio y retrocede con ←.
+        queda revelada para todos. Avanza con → o espacio, retrocede con ← y salta a cualquier
+        premio con el menú de arriba.
       </p>
     </div>
   )
+}
+
+const jumpLabels: Record<Exclude<Step['kind'], 'category'>, string> = {
+  intro: 'Inicio',
+  podium: 'Podio final',
+  awards: 'Premios curiosos',
+  end: 'Despedida',
 }
 
 function CountdownStage({ onDone }: { onDone: () => void }) {
@@ -234,7 +242,69 @@ function WinnerName({ nominee }: { nominee: NomineeRow }) {
   )
 }
 
-function ResultsStage({ result }: { result: CategoryResult }) {
+/** Quién votó a quién y cuánta gente votó, para enseñarlo justo después del sobre. */
+function CategoryStats({
+  result,
+  votes,
+  participants,
+}: {
+  result: CategoryResult
+  votes: VoteRow[]
+  participants: ParticipantRow[]
+}) {
+  const names = new Map(participants.map((p) => [p.id, p.display_name]))
+  const own = votes.filter((v) => v.category_id === result.category.id)
+  const voters = new Set(own.map((v) => v.participant_id))
+  const missing = participants.filter((p) => !voters.has(p.id))
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="border-night-600 bg-night-800/80 space-y-5 rounded-2xl border p-6"
+    >
+      <p className="text-center text-lg text-stone-300">
+        Votaron <strong className="text-gold-300">{voters.size}</strong> de {participants.length} (
+        {formatPercent(participants.length ? voters.size / participants.length : 0)})
+      </p>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {result.entries
+          .filter((entry) => entry.votes > 0)
+          .map((entry) => (
+            <li key={entry.nominee.id} className="bg-night-900/60 rounded-xl p-4">
+              <p className="text-gold-300 font-semibold">
+                {entry.nominee.name}{' '}
+                <span className="text-sm font-normal text-stone-400">
+                  · {plural(entry.votes, 'voto')}
+                </span>
+              </p>
+              <p className="mt-1 text-stone-300">
+                {own
+                  .filter((v) => v.nominee_id === entry.nominee.id)
+                  .map((v) => names.get(v.participant_id) ?? '¿?')
+                  .join(', ')}
+              </p>
+            </li>
+          ))}
+      </ul>
+      {missing.length > 0 && (
+        <p className="text-center text-sm text-stone-400">
+          No votaron: {missing.map((p) => p.display_name).join(', ')}
+        </p>
+      )}
+    </motion.div>
+  )
+}
+
+function ResultsStage({
+  result,
+  votes,
+  participants,
+}: {
+  result: CategoryResult
+  votes: VoteRow[]
+  participants: ParticipantRow[]
+}) {
+  const [details, setDetails] = useState(false)
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
       <div className="text-center">
@@ -292,6 +362,19 @@ function ResultsStage({ result }: { result: CategoryResult }) {
             )
           })}
         </ul>
+      )}
+      {result.total > 0 && (
+        <div className="space-y-4 text-center">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setDetails(!details)
+            }}
+          >
+            {details ? 'Ocultar estadísticas' : '📊 Ver quién votó a quién'}
+          </Button>
+          {details && <CategoryStats result={result} votes={votes} participants={participants} />}
+        </div>
       )}
     </div>
   )
@@ -418,12 +501,25 @@ export function GalaPresenter() {
       const category = show[step.index]
       if (category) void reveal(category)
     }
+    // Saltar la cuenta atrás abre el sobre igual que si terminara sola
+    if (step.kind === 'category' && step.stage === 'countdown') window.setTimeout(celebrate, 1300)
     setStep(nextStep(step, show.length))
   }, [show, step, reveal])
 
+  const jump = useCallback((target: Step) => {
+    setStep(target)
+  }, [])
+
   const previous = useCallback(() => {
-    setStep(previousStep(step, show?.length ?? 0))
-  }, [show, step])
+    const target = previousStep(step, show?.length ?? 0)
+    // Volver al sobre o a los resultados de un premio no abierto en esta sesión
+    // (tras saltar con el menú): se cargan sus votos para no dejar la pantalla vacía
+    if (target.kind === 'category' && (target.stage === 'envelope' || target.stage === 'results')) {
+      const category = show?.[target.index]
+      if (category && !results[category.id]) void reveal(category)
+    }
+    setStep(target)
+  }, [show, step, results, reveal])
 
   useEffect(() => {
     if (!show) return
@@ -520,7 +616,26 @@ export function GalaPresenter() {
     <div className="bg-night-900 fixed inset-0 z-30 flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(212,169,55,0.18),transparent_60%)]">
       <header className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-stone-500">
         <span className="font-display text-gold-500">{edition.data.name}</span>
-        <span>{step.kind === 'category' ? `${step.index + 1} / ${total}` : ''}</span>
+        <label className="flex items-center gap-2">
+          <span className="sr-only">Ir a</span>
+          <select
+            aria-label="Ir a"
+            className="border-night-600 bg-night-800 max-w-[45vw] rounded-md border px-2 py-1 text-stone-300"
+            value={stepKey(step)}
+            onChange={(event) => {
+              const target = jumpTargets(total).find((t) => stepKey(t) === event.target.value)
+              if (target) jump(target)
+            }}
+          >
+            {jumpTargets(total).map((target) => (
+              <option key={stepKey(target)} value={stepKey(target)}>
+                {target.kind === 'category'
+                  ? `${target.index + 1} / ${total} · ${show[target.index]?.name ?? ''}`
+                  : jumpLabels[target.kind]}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="flex items-center gap-1">
           <Button
             size="sm"
@@ -626,7 +741,11 @@ export function GalaPresenter() {
             )}
 
             {step.kind === 'category' && current && step.stage === 'results' && result && (
-              <ResultsStage result={result} />
+              <ResultsStage
+                result={result}
+                votes={allVotes}
+                participants={participants.data ?? []}
+              />
             )}
 
             {step.kind === 'podium' && (
@@ -680,9 +799,14 @@ export function GalaPresenter() {
       </main>
 
       <footer className="flex items-center justify-center gap-4 px-4 py-4">
-        <Button variant="ghost" onClick={previous} aria-label="Anterior">
-          ←
+        <Button variant="secondary" onClick={previous} disabled={step.kind === 'intro'}>
+          ← Anterior
         </Button>
+        {step.kind === 'category' && step.stage === 'countdown' && (
+          <Button size="lg" variant="secondary" onClick={next}>
+            Saltar ⏭
+          </Button>
+        )}
         {step.kind !== 'end' && !(step.kind === 'category' && step.stage === 'countdown') && (
           <Button
             size="lg"
