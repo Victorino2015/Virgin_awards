@@ -19,7 +19,7 @@ import {
 } from '@/shared/components'
 import {
   keys,
-  useActiveEdition,
+  useCurrentEdition,
   useCategories,
   useNominations,
   useNominees,
@@ -146,7 +146,7 @@ type Dialog =
 
 export function ModerationPanel() {
   const queryClient = useQueryClient()
-  const edition = useActiveEdition()
+  const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
   const nominees = useNominees(editionId)

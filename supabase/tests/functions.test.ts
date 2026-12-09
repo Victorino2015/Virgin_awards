@@ -17,7 +17,7 @@ const user = (username: string) => seedIds.user(username)
 const participant = (username: string) => seedIds.participant(username)
 const category = (slug: string) => seedIds.category(slug)
 const nominee = (slug: string, key: string) => seedIds.nominee(slug, key)
-const editionId = seedIds.edition(seedData.edition.year)
+const editionId = seedIds.edition(seedData.edition.key)
 
 let db: PGlite
 let counter = 0
@@ -211,17 +211,37 @@ describe('fases', () => {
     expect(message).toMatch(/Solo el admin/)
   })
 
-  it('activar una edición desactiva la anterior', async () => {
-    const active = await asUser(db, user('admin'), async (tx) => {
-      const id = await scalar<string>(
-        tx,
-        `insert into public.editions (year, name) values (2027, 'VirginAwards 2027') returning id as v`,
+  it('admite varias galas a la vez, que empiezan en nominaciones', async () => {
+    const phases = await asUser(db, user('admin'), async (tx) => {
+      await tx.query(`insert into public.editions (name) values ('Viaje a Lisboa'), ('Navidad')`)
+      const r = await tx.query<{ phase: string }>(
+        `select phase from public.editions where name in ('Viaje a Lisboa', 'Navidad')`,
       )
-      await tx.query('select public.admin_activate_edition($1)', [id])
-      const r = await tx.query<{ year: number }>('select year from public.editions where is_active')
-      return r.rows.map((row) => row.year)
+      return r.rows.map((row) => row.phase)
     })
-    expect(active).toEqual([2027])
+    expect(phases).toEqual(['nominations', 'nominations'])
+  })
+
+  it('la participación solo la ven los miembros con la gala cerrada', async () => {
+    const count = (who: string) =>
+      asUser(db, user(who), (tx) =>
+        scalar<number>(tx, 'select count(*)::int as v from public.get_vote_participation($1)', [
+          editionId,
+        ]),
+      )
+    expect(await count('ana')).toBe(0)
+    expect(await count('admin')).toBeGreaterThan(0)
+
+    const closed = await asUser(db, user('admin'), async (tx) => {
+      await tx.query(`select public.admin_set_phase($1, 'closed')`, [editionId])
+      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user('ana')])
+      return scalar<number>(
+        tx,
+        'select count(*)::int as v from public.get_vote_participation($1)',
+        [editionId],
+      )
+    })
+    expect(closed).toBeGreaterThan(0)
   })
 })
 

@@ -1,16 +1,16 @@
 /**
- * Cliente de Supabase falso para tests de pantallas: cualquier cadena de
- * consulta devuelve una lista vacía (o null si acaba en maybeSingle/single).
+ * Cliente de Supabase falso para tests de pantallas. Cada tabla devuelve las
+ * filas indicadas (sin aplicar filtros); maybeSingle/single devuelven la primera.
  */
-export function createFakeSupabase() {
-  const query = (): unknown => {
+export function createFakeSupabase(tables: Record<string, unknown[]> = {}) {
+  const query = (rows: unknown[]): unknown => {
     let single = false
     const proxy: unknown = new Proxy(
       {},
       {
         get(_target, prop) {
           if (prop === 'then') {
-            const result = { data: single ? null : [], error: null }
+            const result = { data: single ? (rows[0] ?? null) : rows, error: null }
             return (resolve: (value: unknown) => void) => {
               resolve(result)
             }
@@ -25,8 +25,8 @@ export function createFakeSupabase() {
     return proxy
   }
   return {
-    from: () => query(),
-    rpc: () => query(),
+    from: (table: string) => query(tables[table] ?? []),
+    rpc: () => query([]),
     auth: {
       getSession: () => Promise.resolve({ data: { session: null } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),

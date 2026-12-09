@@ -6,11 +6,7 @@ import { Avatar, Layout, type NavItem } from '@/shared/components'
 function useLinks(): NavItem[] {
   const { isAdmin } = useAuth()
   return [
-    { to: '/', label: 'Inicio', end: true },
-    { to: '/nominar', label: 'Nominar' },
-    { to: '/votar', label: 'Votar' },
-    { to: '/estadisticas', label: 'Estadísticas' },
-    { to: '/gala', label: 'Gala' },
+    { to: '/', label: 'Galas', end: true },
     ...(isAdmin ? [{ to: '/admin', label: 'Admin' }] : []),
   ]
 }

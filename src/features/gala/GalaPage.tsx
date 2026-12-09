@@ -7,18 +7,17 @@ import {
   Button,
   Card,
   Checkbox,
-  Countdown,
   EmptyState,
   ErrorAlert,
   PageHeader,
   PageLoader,
 } from '@/shared/components'
-import { useActiveEdition, useCategories, useNominees, useVotes } from '@/shared/data/queries'
+import { useCurrentEdition, useCategories, useNominees, useVotes } from '@/shared/data/queries'
 import { smallBurst } from './confetti'
 
 export function GalaPage() {
   const { isAdmin } = useAuth()
-  const edition = useActiveEdition()
+  const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
   const nominees = useNominees(editionId)
@@ -32,25 +31,24 @@ export function GalaPage() {
   if (loading) return <PageLoader />
   const error = edition.error ?? categories.error ?? nominees.error ?? votes.error
   if (error) return <ErrorAlert error={error} />
-  if (!edition.data) return <EmptyState title="No hay ninguna edición activa" />
+  if (!edition.data) return <EmptyState title="No se encuentra esta gala" />
 
+  const closed = edition.data.phase === 'closed'
   const revealed = (categories.data ?? []).filter((c) => c.status === 'revealed')
 
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageHeader title="Gala" subtitle={edition.data.name} />
+        <PageHeader title="Ganadores" />
         {isAdmin && (
           <Link
-            to="/gala/presentar"
+            to={`/admin/galas/${edition.data.id}/presentar`}
             className="bg-gold-500 text-night-900 hover:bg-gold-400 mb-8 rounded-lg px-4 py-2 font-semibold"
           >
             🎬 Presentar la gala
           </Link>
         )}
       </div>
-
-      {edition.data.gala_at && <Countdown to={edition.data.gala_at} label="La gala empieza en" />}
 
       {revealed.length === 0 ? (
         <EmptyState icon="✉️" title="Los sobres siguen cerrados">
@@ -98,9 +96,9 @@ export function GalaPage() {
                         ))}
                       </div>
                     )}
-                    {!hidden && (
+                    {!hidden && closed && (
                       <Link
-                        to={`/estadisticas#${category.slug}`}
+                        to={`?ver=estadisticas#${category.slug}`}
                         className="text-gold-400 mt-auto text-sm underline"
                       >
                         Ver votos

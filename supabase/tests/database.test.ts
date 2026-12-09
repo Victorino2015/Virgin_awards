@@ -161,11 +161,11 @@ describe('resultados ocultos', () => {
     expect(revealed).toBe(6)
   })
 
-  it('la participación muestra quién votó sin decir a quién', async () => {
-    const rows = await asUser(db, user('ana'), async (tx) => {
+  it('la participación (admin) muestra quién votó sin decir a quién', async () => {
+    const rows = await asUser(db, user('admin'), async (tx) => {
       const r = await tx.query<Record<string, unknown>>(
         'select * from public.get_vote_participation($1)',
-        [seedIds.edition(seedData.edition.year)],
+        [seedIds.edition(seedData.edition.key)],
       )
       return r.rows
     })

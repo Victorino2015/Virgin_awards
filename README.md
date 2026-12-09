@@ -6,16 +6,17 @@ La especificación completa está en [docs/especificacion.md](docs/especificacio
 
 ## Qué se puede hacer
 
-| Quién | Pantalla       | Qué hace                                                                             |
-| ----- | -------------- | ------------------------------------------------------------------------------------ |
-| Todos | Inicio         | Fase actual, cuenta atrás, lo que te falta por nominar o votar                       |
-| Todos | Nominar        | Proponer miembros, frases, imágenes o vídeos (enlaces), o sumarse a los ya nominados |
-| Todos | Votar          | Un voto por categoría, cambiable mientras esté abierta; los vídeos se ven al votar   |
-| Todos | Estadísticas   | Participación, quién falta por votar, resultados revelados y premios curiosos        |
-| Todos | Gala           | Ganadores revelados con modo sin spoilers                                            |
-| Todos | 🎡 (flotante)  | Ruleta con los miembros o con opciones propias                                       |
-| Admin | Administración | Edición y fases, participantes e invitaciones, categorías, moderación de nominados   |
-| Admin | Presentar gala | Pantalla completa: nominados, sobre con lacre, cuenta atrás, confeti, podio final    |
+Puede haber tantas galas a la vez como se quiera (la del año, la de un viaje…). Cada una avanza
+por sus fases cuando el admin lo decide, sin fechas: **Nominaciones → Votación → Gala → Cerrada**.
+
+| Quién | Pantalla          | Qué hace                                                                          |
+| ----- | ----------------- | --------------------------------------------------------------------------------- |
+| Todos | Galas (inicio)    | Lista de todas las galas con su fase                                              |
+| Todos | Una gala          | Solo su fase actual: nominar, votar, ver ganadores o, al cerrarla, estadísticas   |
+| Todos | 🎡 (flotante)     | Ruleta con los miembros o con opciones propias                                    |
+| Admin | Administración    | Crear galas y gestionar participantes e invitaciones                              |
+| Admin | Gestor de la gala | Cambiar de fase, categorías, moderación de nominados, estadísticas y ajustes      |
+| Admin | Presentar gala    | Pantalla completa: nominados, sobre con lacre, cuenta atrás, confeti, podio final |
 
 ## Requisitos
 

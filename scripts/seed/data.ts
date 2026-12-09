@@ -37,7 +37,7 @@ export interface SeedCategory {
 
 export interface SeedData {
   edition: {
-    year: number
+    key: string
     name: string
     phase: 'setup' | 'nominations' | 'voting' | 'gala' | 'closed'
     nominationsPerCategory: number
@@ -48,7 +48,7 @@ export interface SeedData {
 
 export const seedData: SeedData = {
   edition: {
-    year: 2026,
+    key: 'virginawards-2026',
     name: 'VirginAwards 2026',
     phase: 'voting',
     nominationsPerCategory: 3,

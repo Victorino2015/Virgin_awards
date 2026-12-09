@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type SubmitEvent } from 'react'
-import { Link } from 'react-router'
 import type {
   CategoryRow,
   EditionRow,
@@ -23,7 +22,7 @@ import {
 } from '@/shared/components'
 import {
   keys,
-  useActiveEdition,
+  useCurrentEdition,
   useCategories,
   useNominations,
   useNominees,
@@ -226,7 +225,7 @@ function CategoryNominations({
 
 export function NominationsPage() {
   const me = useMe()
-  const edition = useActiveEdition()
+  const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
   const nominees = useNominees(editionId)
@@ -251,21 +250,12 @@ export function NominationsPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Nominar"
+        title="Nominaciones"
         subtitle="Propón a quién o qué merece cada premio. El admin revisa las propuestas nuevas antes de la votación."
       />
       {!currentEdition || open.length === 0 ? (
-        <EmptyState icon="📝" title="No hay nominaciones abiertas">
-          {(categories.data ?? []).some((c) => c.status === 'voting_open') ? (
-            <>
-              La votación ya está abierta.{' '}
-              <Link to="/votar" className="text-gold-400 underline">
-                Ir a votar
-              </Link>
-            </>
-          ) : (
-            'Cuando el admin abra las nominaciones podrás proponer candidatos aquí.'
-          )}
+        <EmptyState icon="📝" title="Todavía no hay categorías">
+          El admin está preparando los premios. Vuelve en un rato.
         </EmptyState>
       ) : (
         open.map((category) => (

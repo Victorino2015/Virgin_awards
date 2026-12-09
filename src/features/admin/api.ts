@@ -21,8 +21,8 @@ export async function updateEdition(id: string, patch: EditionUpdate): Promise<v
   if (error) throw error
 }
 
-export async function activateEdition(id: string): Promise<void> {
-  const { error } = await getSupabase().rpc('admin_activate_edition', { p_edition_id: id })
+export async function deleteEdition(id: string): Promise<void> {
+  const { error } = await getSupabase().from('editions').delete().eq('id', id)
   if (error) throw error
 }
 

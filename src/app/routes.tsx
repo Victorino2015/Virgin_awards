@@ -1,5 +1,4 @@
 import type { RouteObject } from 'react-router'
-import { NominationsPage } from '@/features/nominations'
 import {
   LoginPage,
   ProfilePage,
@@ -7,20 +6,28 @@ import {
   RequireAdmin,
   RequireAuth,
 } from '@/features/participants'
-import { VotingPage } from '@/features/voting'
 import { AppLayout } from './AppLayout'
+import { GalaViewPage } from './GalaViewPage'
 import { HomePage } from './HomePage'
 import { NotFoundPage } from './NotFoundPage'
 
-// Pantallas pesadas (gráficos, animaciones, administración) se cargan al abrirlas
-const lazyStats = async () => ({ Component: (await import('@/features/stats')).StatsPage })
-const lazyGala = async () => ({ Component: (await import('@/features/gala/GalaPage')).GalaPage })
+// La administración y la presentación se cargan al abrirlas
 const lazyAdmin = async () => {
   const { AdminPage } = await import('@/features/admin')
   return {
     Component: () => (
       <RequireAdmin>
         <AdminPage />
+      </RequireAdmin>
+    ),
+  }
+}
+const lazyManager = async () => {
+  const { GalaManagerPage } = await import('@/features/admin')
+  return {
+    Component: () => (
+      <RequireAdmin>
+        <GalaManagerPage />
       </RequireAdmin>
     ),
   }
@@ -41,18 +48,16 @@ const lazyPresenter = async () => {
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/registro', element: <RegisterPage /> },
-  { path: '/gala/presentar', lazy: lazyPresenter },
+  { path: '/admin/galas/:editionId/presentar', lazy: lazyPresenter },
   {
     path: '/',
     element: <AppLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'nominar', element: <NominationsPage /> },
-      { path: 'votar', element: <VotingPage /> },
-      { path: 'estadisticas', lazy: lazyStats },
-      { path: 'gala', lazy: lazyGala },
+      { path: 'galas/:editionId', element: <GalaViewPage /> },
       { path: 'perfil', element: <ProfilePage /> },
       { path: 'admin', lazy: lazyAdmin },
+      { path: 'admin/galas/:editionId', lazy: lazyManager },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

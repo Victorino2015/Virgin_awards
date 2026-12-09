@@ -21,7 +21,7 @@ export interface SeedPlan {
 }
 
 const ids = {
-  edition: (year: number) => seedId(`edition:${year}`),
+  edition: (key: string) => seedId(`edition:${key}`),
   user: (username: string) => seedId(`user:${username}`),
   participant: (username: string) => seedId(`participant:${username}`),
   category: (slug: string) => seedId(`category:${slug}`),
@@ -50,7 +50,7 @@ function reaches(status: CategoryStatus, step: CategoryStatus): boolean {
  * votación, se vota y al final cada categoría queda en su estado.
  */
 export function buildSeedPlan(data: SeedData = defaultData): SeedPlan {
-  const editionId = ids.edition(data.edition.year)
+  const editionId = ids.edition(data.edition.key)
   const byUsername = new Set(data.participants.map((p) => p.username))
 
   const requireUser = (username: string, context: string) => {
@@ -66,10 +66,8 @@ export function buildSeedPlan(data: SeedData = defaultData): SeedPlan {
       rows: [
         {
           id: editionId,
-          year: data.edition.year,
           name: data.edition.name,
           phase: data.edition.phase,
-          is_active: true,
           nominations_per_category: data.edition.nominationsPerCategory,
         },
       ],

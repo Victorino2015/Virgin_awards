@@ -58,7 +58,7 @@ async function ensureUsers(db: SupabaseClient, plan: SeedPlan, password: string)
 }
 
 async function reset(db: SupabaseClient, plan: SeedPlan) {
-  const editionId = seedIds.edition(seedData.edition.year)
+  const editionId = seedIds.edition(seedData.edition.key)
   // Borrar la edición elimina en cascada categorías, nominados, nominaciones y votos
   const { error: editionError } = await db.from('editions').delete().eq('id', editionId)
   if (editionError) throw new Error(describeError(editionError))
@@ -112,12 +112,12 @@ async function main() {
     const { data, error } = await db
       .from('editions')
       .select('id')
-      .eq('year', seedData.edition.year)
+      .eq('id', seedIds.edition(seedData.edition.key))
       .maybeSingle()
     if (error) throw new Error(`No se pudo consultar la base de datos: ${describeError(error)}`)
     if (data) {
       throw new Error(
-        `Ya existe la edición ${seedData.edition.year}. Usa "npm run db:seed -- --reset" para recrearla.`,
+        `Ya existe la gala de prueba. Usa "npm run db:seed -- --reset" para recrearla.`,
       )
     }
   }

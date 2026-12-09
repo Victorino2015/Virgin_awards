@@ -1,15 +1,11 @@
-import { Link, useSearchParams } from 'react-router'
-import { CategoriesPanel } from '@/features/categories'
-import { ModerationPanel } from '@/features/nominations'
+import { useSearchParams } from 'react-router'
 import { PageHeader } from '@/shared/components'
-import { EditionPanel } from './EditionPanel'
+import { GalasPanel } from './GalasPanel'
 import { ParticipantsPanel } from './ParticipantsPanel'
 
 const tabs = [
-  { id: 'edicion', label: 'Edición y fases', Panel: EditionPanel },
+  { id: 'galas', label: 'Galas', Panel: GalasPanel },
   { id: 'participantes', label: 'Participantes', Panel: ParticipantsPanel },
-  { id: 'categorias', label: 'Categorías', Panel: CategoriesPanel },
-  { id: 'moderacion', label: 'Moderación', Panel: ModerationPanel },
 ] as const
 
 export function AdminPage() {
@@ -19,15 +15,10 @@ export function AdminPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <PageHeader title="Administración" subtitle="Fases, participantes, premios y nominados." />
-        <Link
-          to="/gala/presentar"
-          className="bg-gold-500 text-night-900 hover:bg-gold-400 mb-8 rounded-lg px-4 py-2 font-semibold"
-        >
-          🎬 Presentar la gala
-        </Link>
-      </div>
+      <PageHeader
+        title="Administración"
+        subtitle="Crea galas y gestiona cada una por separado. Los participantes son los mismos para todas."
+      />
       <div role="tablist" className="border-night-700 flex gap-1 overflow-x-auto border-b">
         {tabs.map((tab) => (
           <button

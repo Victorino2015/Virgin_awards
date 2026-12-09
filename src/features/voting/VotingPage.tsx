@@ -4,7 +4,13 @@ import type { CategoryRow, NomineeRow, VoteRow } from '@/lib/database.types'
 import { CategoryStatusBadge } from '@/features/categories'
 import { useMe } from '@/features/participants'
 import { Card, EmptyState, ErrorAlert, PageHeader, PageLoader } from '@/shared/components'
-import { keys, useActiveEdition, useCategories, useNominees, useVotes } from '@/shared/data/queries'
+import {
+  keys,
+  useCurrentEdition,
+  useCategories,
+  useNominees,
+  useVotes,
+} from '@/shared/data/queries'
 import { castVote } from './api'
 import { votableNominees } from './lib/votable'
 import { VoteCategory } from './VoteCategory'
@@ -43,7 +49,7 @@ function OpenCategory({
 
 export function VotingPage() {
   const me = useMe()
-  const edition = useActiveEdition()
+  const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
   const nominees = useNominees(editionId)
@@ -68,22 +74,13 @@ export function VotingPage() {
   return (
     <section className="space-y-6">
       <PageHeader
-        title="Votar"
+        title="Votación"
         subtitle="Un voto por categoría. Puedes cambiarlo hasta que el admin cierre la votación. Los resultados se verán en la gala."
       />
 
       {open.length === 0 ? (
-        <EmptyState icon="🗳️" title="La votación no está abierta">
-          {all.some((c) => c.status === 'nominations_open') ? (
-            <>
-              Ahora toca nominar.{' '}
-              <Link to="/nominar" className="text-gold-400 underline">
-                Ir a nominaciones
-              </Link>
-            </>
-          ) : (
-            'Cuando el admin abra la votación podrás votar aquí.'
-          )}
+        <EmptyState icon="🗳️" title="No hay categorías en votación">
+          Ninguna categoría tiene nominados aprobados todavía.
         </EmptyState>
       ) : (
         <>

@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type SubmitEvent } from 'react'
-import type { CategoryRow, CategoryStatus, NomineeKind } from '@/lib/database.types'
+import type { CategoryRow, EditionPhase, NomineeKind } from '@/lib/database.types'
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -12,34 +11,24 @@ import {
   ErrorAlert,
   Modal,
   PageLoader,
-  SelectField,
   TextArea,
   TextField,
 } from '@/shared/components'
-import { keys, useActiveEdition, useCategories, useNominees } from '@/shared/data/queries'
-import {
-  categoryStatusLabels,
-  categoryStatusOrder,
-  nomineeKindLabels,
-  nomineeKinds,
-} from '@/shared/lib/labels'
+import { keys, useCurrentEdition, useCategories, useNominees } from '@/shared/data/queries'
+import { nomineeKindLabels, nomineeKinds, phaseCategoryStatus } from '@/shared/lib/labels'
 import { slugify } from '@/shared/lib/slug'
-import {
-  createCategory,
-  deleteCategory,
-  setCategoryStatus,
-  swapPositions,
-  updateCategory,
-} from './api'
+import { createCategory, deleteCategory, swapPositions, updateCategory } from './api'
 import { CategoryStatusBadge } from './CategoryStatusBadge'
 
 function CategoryForm({
   editionId,
+  phase,
   category,
   nextPosition,
   onSaved,
 }: {
   editionId: string
+  phase: EditionPhase
   category?: CategoryRow
   nextPosition: number
   onSaved: () => void
@@ -51,7 +40,6 @@ function CategoryForm({
   const [description, setDescription] = useState(category?.description ?? '')
   const [kinds, setKinds] = useState<NomineeKind[]>(category?.allowed_kinds ?? [...nomineeKinds])
   const [limit, setLimit] = useState(String(category?.nominations_limit ?? ''))
-  const [status, setStatus] = useState<CategoryStatus>(category?.status ?? 'draft')
   const [formError, setFormError] = useState<string | null>(null)
 
   const save = useMutation({
@@ -62,10 +50,16 @@ function CategoryForm({
         description: description.trim(),
         allowed_kinds: kinds,
         nominations_limit: limit ? Number(limit) : null,
-        status,
       }
       if (category) await updateCategory(category.id, values)
-      else await createCategory({ ...values, edition_id: editionId, position: nextPosition })
+      else
+        await createCategory({
+          ...values,
+          edition_id: editionId,
+          position: nextPosition,
+          // Una categoría nueva entra directamente en la fase actual de la gala
+          status: phaseCategoryStatus[phase],
+        })
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.all })
@@ -145,19 +139,6 @@ function CategoryForm({
             setLimit(event.target.value)
           }}
         />
-        <SelectField
-          label="Estado"
-          value={status}
-          onChange={(event) => {
-            setStatus(event.target.value as CategoryStatus)
-          }}
-        >
-          {categoryStatusOrder.map((value) => (
-            <option key={value} value={value}>
-              {categoryStatusLabels[value]}
-            </option>
-          ))}
-        </SelectField>
       </div>
       {formError && <ErrorAlert error={{ message: formError }} />}
       <ErrorAlert error={save.error} />
@@ -172,7 +153,7 @@ function CategoryForm({
 
 export function CategoriesPanel() {
   const queryClient = useQueryClient()
-  const edition = useActiveEdition()
+  const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
   const nominees = useNominees(editionId)
@@ -184,11 +165,6 @@ export function CategoriesPanel() {
     mutationFn: ([a, b]: [CategoryRow, CategoryRow]) => swapPositions(a, b),
     onSettled: refresh,
   })
-  const changeStatus = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: CategoryStatus }) =>
-      setCategoryStatus(id, status),
-    onSettled: refresh,
-  })
   const remove = useMutation({
     mutationFn: (id: string) => deleteCategory(id),
     onSuccess: async () => {
@@ -198,7 +174,7 @@ export function CategoriesPanel() {
   })
 
   if (edition.isPending || categories.isPending) return <PageLoader />
-  if (!editionId) return <Alert tone="info">Crea primero una edición en la pestaña Edición.</Alert>
+  if (!edition.data || !editionId) return <ErrorAlert error={edition.error} />
   if (categories.error) return <ErrorAlert error={categories.error} />
 
   const list = categories.data
@@ -209,7 +185,9 @@ export function CategoriesPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-stone-400">{list.length} categorías. Las de borrador solo las ves tú.</p>
+        <p className="text-stone-400">
+          {list.length} categorías. Las nuevas entran en la fase actual de la gala.
+        </p>
         <Button
           onClick={() => {
             setEditing('new')
@@ -218,7 +196,7 @@ export function CategoriesPanel() {
           Nueva categoría
         </Button>
       </div>
-      <ErrorAlert error={move.error ?? changeStatus.error} />
+      <ErrorAlert error={move.error} />
 
       {list.length === 0 ? (
         <EmptyState icon="🏆" title="Todavía no hay categorías">
@@ -273,23 +251,6 @@ export function CategoriesPanel() {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
-                      aria-label={`Estado de ${category.name}`}
-                      className="border-night-600 bg-night-900 rounded-lg border px-2 py-1.5 text-sm"
-                      value={category.status}
-                      onChange={(event) => {
-                        changeStatus.mutate({
-                          id: category.id,
-                          status: event.target.value as CategoryStatus,
-                        })
-                      }}
-                    >
-                      {categoryStatusOrder.map((value) => (
-                        <option key={value} value={value}>
-                          {categoryStatusLabels[value]}
-                        </option>
-                      ))}
-                    </select>
                     <Button
                       size="sm"
                       variant="secondary"
@@ -328,6 +289,7 @@ export function CategoriesPanel() {
         {editing !== null && (
           <CategoryForm
             editionId={editionId}
+            phase={edition.data.phase}
             category={editing === 'new' ? undefined : editing}
             nextPosition={nextPosition}
             onSaved={() => {

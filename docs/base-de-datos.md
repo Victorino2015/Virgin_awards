@@ -63,7 +63,7 @@ votar en una categoría a un nominado de otra.
 | Nominados                     | Aprobados y los que propuso él             | Todo  |
 | Nominaciones                  | Las suyas; las de todos tras la revelación | Todo  |
 | Votos                         | El suyo; los de todos tras la revelación   | Todo  |
-| Quién ha votado (sin a quién) | `get_vote_participation(edition_id)`       | Igual |
+| Quién ha votado (sin a quién) | Solo con la gala cerrada                   | Todo  |
 
 Sin sesión no se ve nada. Una cuenta de Auth sin fila en `participants` tampoco ve nada.
 
@@ -97,11 +97,10 @@ registro normal no puede poner. Si alguien olvida su contraseña, el admin usa �
 | -------------------------------------------- | ------- | --------------------------------------------------------- |
 | `propose_nominee`                            | Miembro | Propone un nominado o se suma a uno que ya existe         |
 | `admin_set_phase`                            | Admin   | Cambia la fase y mueve con ella las categorías publicadas |
-| `admin_activate_edition`                     | Admin   | Deja una sola edición activa                              |
 | `admin_merge_nominees`                       | Admin   | Fusiona duplicados moviendo nominaciones y votos          |
 | `admin_create_invite` / `admin_reset_access` | Admin   | Códigos de invitación                                     |
 | `admin_delete_participant`                   | Admin   | Borra participante, su cuenta y sus datos                 |
-| `get_vote_participation`                     | Miembro | Quién ha votado en cada categoría, sin decir a quién      |
+| `get_vote_participation`                     | Admin   | Quién ha votado (los miembros, solo con la gala cerrada)  |
 
 ## Tests
 

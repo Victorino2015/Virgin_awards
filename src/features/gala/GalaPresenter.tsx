@@ -17,7 +17,7 @@ import { Avatar, Button, Checkbox, ErrorAlert, MediaView, PageLoader } from '@/s
 import {
   fetchVotes,
   keys,
-  useActiveEdition,
+  useCurrentEdition,
   useCategories,
   useNominations,
   useNominees,
@@ -165,7 +165,10 @@ function SetupScreen({
         </ol>
       )}
       <div className="flex flex-wrap justify-center gap-3">
-        <Link to="/admin" className="hover:bg-night-700 rounded-lg px-4 py-2 text-stone-300">
+        <Link
+          to={`/admin/galas/${edition.id}`}
+          className="hover:bg-night-700 rounded-lg px-4 py-2 text-stone-300"
+        >
           Volver
         </Link>
         <Button
@@ -367,7 +370,7 @@ function PodiumStage({
 
 export function GalaPresenter() {
   const queryClient = useQueryClient()
-  const edition = useActiveEdition()
+  const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
   const nominees = useNominees(editionId)
@@ -474,7 +477,7 @@ export function GalaPresenter() {
   const error = edition.error ?? categories.error ?? nominees.error ?? participants.error
   if (error) return <ErrorAlert error={error} className="m-6" />
   if (!edition.data)
-    return <ErrorAlert error={{ message: 'No hay ninguna edición activa.' }} className="m-6" />
+    return <ErrorAlert error={{ message: 'No se encuentra esta gala.' }} className="m-6" />
 
   if (!show) {
     return (
@@ -540,7 +543,10 @@ export function GalaPresenter() {
           >
             ⛶
           </Button>
-          <Link to="/admin" className="hover:bg-night-700 rounded-md px-2 py-1">
+          <Link
+            to={`/admin/galas/${edition.data.id}`}
+            className="hover:bg-night-700 rounded-md px-2 py-1"
+          >
             Salir
           </Link>
         </div>
@@ -659,10 +665,11 @@ export function GalaPresenter() {
               <div className="space-y-6 text-center">
                 <p className="text-7xl">🥂</p>
                 <h2 className="font-display text-gold-400 text-6xl">¡Gracias por venir!</h2>
-                <p className="text-xl text-stone-400">
-                  Hasta los {edition.data.name.replace(/\d{4}/, (y) => String(Number(y) + 1))}
-                </p>
-                <Link to="/estadisticas" className="text-gold-400 inline-block underline">
+                <p className="text-xl text-stone-400">¡Hasta la próxima!</p>
+                <Link
+                  to={`/galas/${edition.data.id}?ver=estadisticas`}
+                  className="text-gold-400 inline-block underline"
+                >
                   Ver todas las estadísticas
                 </Link>
               </div>

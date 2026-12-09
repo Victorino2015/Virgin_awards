@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useParams } from 'react-router'
 import type {
   CategoryRow,
   EditionRow,
@@ -11,7 +12,7 @@ import { getSupabase } from '@/lib/supabase'
 
 export const keys = {
   all: ['va'] as const,
-  activeEdition: () => [...keys.all, 'edition', 'active'] as const,
+  edition: (editionId: string) => [...keys.all, 'edition', editionId] as const,
   editions: () => [...keys.all, 'editions'] as const,
   participants: () => [...keys.all, 'participants'] as const,
   invites: () => [...keys.all, 'invites'] as const,
@@ -37,18 +38,28 @@ async function categoryIds(editionId: string): Promise<string[]> {
   return data.map((row) => row.id)
 }
 
-export async function fetchActiveEdition(): Promise<EditionRow | null> {
+export async function fetchEdition(editionId: string): Promise<EditionRow | null> {
   const { data, error } = await getSupabase()
     .from('editions')
     .select('*')
-    .eq('is_active', true)
+    .eq('id', editionId)
     .maybeSingle()
   if (error) throw error
   return data
 }
 
-export function useActiveEdition() {
-  return useQuery({ queryKey: keys.activeEdition(), queryFn: fetchActiveEdition })
+export function useEdition(editionId: string | undefined) {
+  return useQuery({
+    queryKey: keys.edition(editionId ?? ''),
+    enabled: Boolean(editionId),
+    queryFn: () => fetchEdition(editionId ?? ''),
+  })
+}
+
+/** La gala de la URL (/galas/:editionId o /admin/galas/:editionId). */
+export function useCurrentEdition() {
+  const { editionId } = useParams()
+  return useEdition(editionId)
 }
 
 export function useEditions(enabled = true) {
@@ -59,7 +70,7 @@ export function useEditions(enabled = true) {
       const { data, error } = await getSupabase()
         .from('editions')
         .select('*')
-        .order('year', { ascending: false })
+        .order('created_at', { ascending: false })
       if (error) throw error
       return data
     },

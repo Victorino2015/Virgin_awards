@@ -13,7 +13,7 @@ import {
   PageLoader,
 } from '@/shared/components'
 import {
-  useActiveEdition,
+  useCurrentEdition,
   useCategories,
   useNominations,
   useNominees,
@@ -102,7 +102,7 @@ function ResultCard({
 export function StatsPage() {
   const me = useMe()
   const location = useLocation()
-  const edition = useActiveEdition()
+  const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
   const nominees = useNominees(editionId)
@@ -160,7 +160,7 @@ export function StatsPage() {
     participants.error ??
     participation.error
   if (error) return <ErrorAlert error={error} />
-  if (!edition.data) return <EmptyState title="No hay ninguna edición activa" />
+  if (!edition.data) return <EmptyState title="No se encuentra esta gala" />
 
   const { byCategory, members, results, awards, repeated, names } = data
   const totalSlots = byCategory.length * (participants.data?.length ?? 0)
@@ -169,7 +169,7 @@ export function StatsPage() {
 
   return (
     <section className="space-y-8">
-      <PageHeader title="Estadísticas" subtitle={edition.data.name} />
+      <PageHeader title="Estadísticas" />
 
       <div className="space-y-4">
         <h2 className="font-display text-gold-300 text-2xl">Participación</h2>

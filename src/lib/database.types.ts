@@ -26,16 +26,9 @@ export type NomineeStatus = 'pending' | 'approved' | 'rejected'
 
 export type EditionRow = {
   id: string
-  year: number
   name: string
   phase: EditionPhase
-  is_active: boolean
   nominations_per_category: number | null
-  nominations_open_at: string | null
-  nominations_close_at: string | null
-  voting_open_at: string | null
-  voting_close_at: string | null
-  gala_at: string | null
   created_at: string
 }
 
@@ -113,7 +106,7 @@ type Rel<
 export type Database = {
   public: {
     Tables: {
-      editions: TableDef<EditionRow, 'year' | 'name'>
+      editions: TableDef<EditionRow, 'name'>
       participants: TableDef<ParticipantRow, 'username' | 'display_name'>
       categories: TableDef<
         CategoryRow,
@@ -173,7 +166,6 @@ export type Database = {
       admin_create_invite: { Args: { p_participant_id: string }; Returns: string }
       admin_reset_access: { Args: { p_participant_id: string }; Returns: string }
       admin_delete_participant: { Args: { p_participant_id: string }; Returns: undefined }
-      admin_activate_edition: { Args: { p_edition_id: string }; Returns: undefined }
       admin_set_phase: {
         Args: { p_edition_id: string; p_phase: EditionPhase }
         Returns: undefined
