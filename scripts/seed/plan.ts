@@ -96,7 +96,7 @@ export function buildSeedPlan(data: SeedData = defaultData): SeedPlan {
         description: c.description,
         position: index + 1,
         status: reaches(c.status, 'nominations_open') ? 'nominations_open' : 'draft',
-        ...(c.allowedKinds ? { allowed_kinds: c.allowedKinds } : {}),
+        allowed_kinds: c.allowedKinds ?? ['participant', 'text', 'image', 'video'],
       })),
     },
   ]

@@ -73,6 +73,15 @@ describe('datos de ejemplo', () => {
     }
   })
 
+  it('cada inserción en bloque tiene las mismas columnas en todas sus filas', () => {
+    // Supabase inserta en bloque con la unión de columnas: una que falte iría como null
+    for (const step of buildSeedPlan().steps) {
+      if (step.kind !== 'insert') continue
+      const keys = step.rows.map((row) => Object.keys(row).sort().join(','))
+      expect(new Set(keys), step.table).toHaveProperty('size', 1)
+    }
+  })
+
   it('rechaza datos de ejemplo con referencias rotas', () => {
     const broken = structuredClone(seedData)
     broken.categories[0]?.nominees[0]?.nominatedBy.push('nadie')

@@ -77,7 +77,9 @@ async function reset(db: SupabaseClient, plan: SeedPlan) {
 async function run(db: SupabaseClient, plan: SeedPlan) {
   for (const step of plan.steps) {
     if (step.kind === 'insert') {
-      const { error } = await db.from(step.table).insert(step.rows)
+      // defaultToNull: false -> una columna que falta en una fila usa el valor por
+      // defecto de la tabla en vez de null (PostgREST inserta en bloque).
+      const { error } = await db.from(step.table).insert(step.rows, { defaultToNull: false })
       if (error) throw new Error(`Error insertando en ${step.table}: ${describeError(error)}`)
       console.log(`  ${step.table}: ${step.rows.length} filas`)
     } else {
