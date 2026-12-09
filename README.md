@@ -63,7 +63,7 @@ scripts/
 ## Despliegue
 
 Pensado para Cloudflare Pages: comando de build `npm run build`, carpeta `dist`.
-`public/_redirects` envía todas las rutas a `index.html` para que funcione el enrutado de la SPA.
+`wrangler.jsonc` publica `dist/` en Cloudflare Workers y envía las rutas desconocidas a `index.html` para que funcione el enrutado de la SPA.
 
 ## Nota sobre Vite 7 y TypeScript 6
 
