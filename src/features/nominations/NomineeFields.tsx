@@ -1,8 +1,50 @@
+import { useMutation } from '@tanstack/react-query'
+import { useRef } from 'react'
 import type { NomineeKind, ParticipantRow } from '@/lib/database.types'
-import { MediaView, SelectField, TextField } from '@/shared/components'
+import { useMe } from '@/features/participants'
+import { Button, ErrorAlert, MediaView, SelectField, TextField } from '@/shared/components'
+import { uploadPhoto } from '@/shared/data/photos'
 import { nomineeKindLabels } from '@/shared/lib/labels'
-import { isValidImageUrl, parseVideoUrl } from '@/shared/lib/media'
+import { isStoredPhoto, isValidImageUrl, parseVideoUrl } from '@/shared/lib/media'
 import type { NomineeDraft } from './lib/draft'
+
+/** Subir una foto desde el móvil o el ordenador (se comprime antes de subirla). */
+function PhotoPicker({ value, onUploaded }: { value: string; onUploaded: (url: string) => void }) {
+  const me = useMe()
+  const input = useRef<HTMLInputElement>(null)
+  const upload = useMutation({
+    mutationFn: (file: File) => uploadPhoto(file, me.id),
+    onSuccess: onUploaded,
+  })
+  const uploaded = isStoredPhoto(value)
+
+  return (
+    <div className="space-y-2">
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        aria-label="Elegir foto"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) upload.mutate(file)
+        }}
+      />
+      <Button
+        variant="secondary"
+        loading={upload.isPending}
+        onClick={() => {
+          input.current?.click()
+        }}
+      >
+        {upload.isPending ? 'Subiendo…' : uploaded ? 'Cambiar foto' : 'Subir foto'}
+      </Button>
+      <ErrorAlert error={upload.error} />
+    </div>
+  )
+}
 
 interface NomineeFieldsProps {
   draft: NomineeDraft
@@ -73,17 +115,36 @@ export function NomineeFields({ draft, allowedKinds, participants, onChange }: N
         />
       )}
 
-      {(draft.kind === 'image' || draft.kind === 'video') && (
+      {draft.kind === 'image' && (
+        <>
+          <PhotoPicker
+            value={draft.mediaUrl}
+            onUploaded={(url) => {
+              set({ mediaUrl: url })
+            }}
+          />
+          {!isStoredPhoto(draft.mediaUrl) && (
+            <TextField
+              label="O pega un enlace a la imagen"
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              value={draft.mediaUrl}
+              onChange={(event) => {
+                set({ mediaUrl: event.target.value })
+              }}
+            />
+          )}
+        </>
+      )}
+
+      {draft.kind === 'video' && (
         <TextField
-          label={draft.kind === 'video' ? 'Enlace de YouTube o Vimeo' : 'Enlace a la imagen'}
+          label="Enlace de YouTube o Vimeo"
           type="url"
           inputMode="url"
           placeholder="https://"
-          hint={
-            draft.kind === 'video'
-              ? 'Sube el vídeo como «no listado» y pega aquí el enlace.'
-              : 'No se guardan fotos: pega un enlace público (https://).'
-          }
+          hint="Sube el vídeo como «no listado» y pega aquí el enlace."
           value={draft.mediaUrl}
           onChange={(event) => {
             set({ mediaUrl: event.target.value })

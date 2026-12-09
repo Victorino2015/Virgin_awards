@@ -420,7 +420,7 @@ export function ModerationPanel() {
           setDialog(null)
         }}
         onConfirm={() => {
-          if (dialog?.kind === 'delete') remove.mutate(dialog.nominee.id)
+          if (dialog?.kind === 'delete') remove.mutate(dialog.nominee)
         }}
       >
         <p>

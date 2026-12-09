@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isValidImageUrl, parseVideoUrl } from './media'
+import { isStoredPhoto, isValidImageUrl, parseVideoUrl, storedPhotoPath } from './media'
 
 describe('parseVideoUrl', () => {
   it.each([
@@ -41,5 +41,23 @@ describe('isValidImageUrl', () => {
     expect(isValidImageUrl('https://placehold.co/600x400.png')).toBe(true)
     expect(isValidImageUrl('http://placehold.co/600x400.png')).toBe(false)
     expect(isValidImageUrl('foto.png')).toBe(false)
+  })
+})
+
+describe('fotos subidas', () => {
+  const owner = '11111111-1111-4111-8111-111111111111'
+  const file = '22222222-2222-4222-8222-222222222222'
+
+  it('reconoce las fotos del almacén y su ruta', () => {
+    const url = `storage:${owner}/${file}.webp`
+    expect(isStoredPhoto(url)).toBe(true)
+    expect(isValidImageUrl(url)).toBe(true)
+    expect(storedPhotoPath(url)).toBe(`${owner}/${file}.webp`)
+  })
+
+  it('rechaza rutas inventadas', () => {
+    expect(isStoredPhoto('storage:../secretos.png')).toBe(false)
+    expect(isStoredPhoto(`storage:${owner}/${file}.png`)).toBe(false)
+    expect(isValidImageUrl('storage:cualquier-cosa')).toBe(false)
   })
 })

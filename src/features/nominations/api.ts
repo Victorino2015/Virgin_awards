@@ -1,5 +1,6 @@
 import type { Database, NomineeRow } from '@/lib/database.types'
 import { getSupabase } from '@/lib/supabase'
+import { deletePhoto } from '@/shared/data/photos'
 import type { NomineeDraft } from './lib/draft'
 
 type NomineeUpdate = Database['public']['Tables']['nominees']['Update']
@@ -68,9 +69,11 @@ export async function approvePending(categoryId: string): Promise<void> {
   if (error) throw error
 }
 
-export async function deleteNominee(id: string): Promise<void> {
-  const { error } = await getSupabase().from('nominees').delete().eq('id', id)
+/** Borra el nominado y, si tenía una foto subida, también la foto. */
+export async function deleteNominee(nominee: NomineeRow): Promise<void> {
+  const { error } = await getSupabase().from('nominees').delete().eq('id', nominee.id)
   if (error) throw error
+  await deletePhoto(nominee.media_url)
 }
 
 export async function mergeNominees(sourceId: string, targetId: string): Promise<void> {

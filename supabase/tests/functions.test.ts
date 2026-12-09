@@ -466,3 +466,44 @@ describe('fusionar duplicados', () => {
     expect(message).toMatch(/Solo el admin/)
   })
 })
+
+describe('fotos', () => {
+  const path = (owner: string) => `${owner}/00000000-0000-4000-8000-000000000abc.webp`
+  const upload = (tx: Tx, name: string) =>
+    tx.query(`insert into storage.objects (bucket_id, name) values ('nominee-photos', $1)`, [name])
+
+  it('cada miembro sube solo a su carpeta', async () => {
+    const result = await asUser(db, user('ana'), async (tx) => {
+      await upload(tx, path(participant('ana')))
+      return errorOf(upload(tx, path(participant('bruno'))))
+    })
+    expect(result).toMatch(/row-level security/)
+  })
+
+  it('los miembros ven las fotos y sin sesión no', async () => {
+    const seen = await asUser(db, user('ana'), async (tx) => {
+      await upload(tx, path(participant('ana')))
+      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user('bruno')])
+      const bruno = await scalar<number>(tx, 'select count(*)::int as v from storage.objects')
+      await tx.exec('set local role anon')
+      await tx.query(`select set_config('request.jwt.claim.sub', '', true)`)
+      const anon = await scalar<number>(tx, 'select count(*)::int as v from storage.objects')
+      return { bruno, anon }
+    })
+    expect(seen).toEqual({ bruno: 1, anon: 0 })
+  })
+
+  it('un nominado acepta una foto subida, pero no rutas raras', async () => {
+    const insert = (tx: Tx, url: string) =>
+      tx.query(
+        `insert into public.nominees (category_id, kind, name, media_url, status)
+         values ($1, 'image', $2, $3, 'approved')`,
+        [category('momento-epico'), `Foto ${url.length}`, url],
+      )
+    const result = await asUser(db, user('admin'), async (tx) => {
+      await insert(tx, `storage:${path(participant('ana'))}`)
+      return errorOf(insert(tx, 'storage:../../secretos.png'))
+    })
+    expect(result).toMatch(/nominees_media_url_check/)
+  })
+})

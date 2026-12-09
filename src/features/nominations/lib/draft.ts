@@ -23,7 +23,7 @@ export function validateDraft(draft: NomineeDraft): string | null {
       if (!draft.name.trim()) return 'Ponle un título a la imagen.'
       return isValidImageUrl(draft.mediaUrl)
         ? null
-        : 'Pega un enlace a la imagen que empiece por https://'
+        : 'Sube una foto o pega un enlace que empiece por https://'
     case 'video':
       if (!draft.name.trim()) return 'Ponle un título al vídeo.'
       return parseVideoUrl(draft.mediaUrl)

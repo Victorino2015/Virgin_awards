@@ -26,7 +26,7 @@ base de datos (triggers y políticas RLS), porque cualquiera puede saltarse el f
 | `editions`     | Año, nombre, fase, fechas y límite de nominaciones por defecto   | `year`; solo una con `is_active`            |
 | `participants` | Miembros: usuario, nombre visible, rol y cuenta de Supabase Auth | `username`, `user_id`                       |
 | `categories`   | Nombre, descripción, orden, estado, tipos de nominado admitidos  | `edition_id + slug`                         |
-| `nominees`     | Miembro, texto, imagen o vídeo (enlace), estado de moderación    | `category_id + nombre` (sin mayúsculas)     |
+| `nominees`     | Miembro, texto, imagen (subida o enlace), vídeo (enlace), estado | `category_id + nombre` (sin mayúsculas)     |
 | `nominations`  | Quién propone a quién                                            | `category_id + participant_id + nominee_id` |
 | `votes`        | Quién vota a quién en cada categoría                             | `category_id + participant_id`              |
 
@@ -107,3 +107,11 @@ registro normal no puede poner. Si alguien olvida su contraseña, el admin usa �
 `supabase/tests/database.test.ts` ejecuta la migración real en [PGlite](https://pglite.dev) (PostgreSQL en
 WebAssembly), simula lo mínimo de Supabase (roles y `auth.uid()`), carga los datos de ejemplo y
 comprueba cada regla y política como miembro, como admin y sin sesión. No necesita Docker ni conexión.
+
+## Fotos
+
+Las fotos subidas se guardan en el almacén privado `nominee-photos` de Supabase Storage
+(migración `20261209060000_fotos.sql`). El navegador las reduce a 1600 px y las comprime
+en WebP antes de subirlas. Cada miembro sube solo a su carpeta (su id de participante),
+cualquier miembro con sesión puede verlas mediante enlaces firmados de una hora, y el autor
+o el admin pueden borrarlas. El nominado guarda `storage:<carpeta>/<archivo>` en `media_url`.

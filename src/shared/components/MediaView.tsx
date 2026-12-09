@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { NomineeKind } from '@/lib/database.types'
-import { parseVideoUrl } from '@/shared/lib/media'
+import { usePhotoUrl } from '@/shared/data/photos'
+import { isStoredPhoto, parseVideoUrl } from '@/shared/lib/media'
 
 interface MediaViewProps {
   kind: NomineeKind
@@ -11,31 +12,56 @@ interface MediaViewProps {
   className?: string
 }
 
+function ImageView({ src, title, className }: { src: string; title: string; className: string }) {
+  const [broken, setBroken] = useState(false)
+  if (broken) {
+    return (
+      <a href={src} target="_blank" rel="noreferrer" className="text-gold-400 text-sm underline">
+        Ver imagen
+      </a>
+    )
+  }
+  return (
+    <img
+      src={src}
+      alt={title}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => {
+        setBroken(true)
+      }}
+      className={`bg-night-900 aspect-video w-full rounded-lg object-cover ${className}`}
+    />
+  )
+}
+
+/** Foto del almacén privado: se pide un enlace firmado antes de mostrarla. */
+function StoredPhoto({ url, title, className }: { url: string; title: string; className: string }) {
+  const photo = usePhotoUrl(url)
+  if (photo.pending) {
+    return (
+      <div
+        aria-label={`Cargando ${title}`}
+        className={`bg-night-900 aspect-video w-full animate-pulse rounded-lg ${className}`}
+      />
+    )
+  }
+  if (photo.failed || !photo.src) {
+    return <p className="text-sm text-stone-500">No se pudo cargar la foto.</p>
+  }
+  return <ImageView src={photo.src} title={title} className={className} />
+}
+
 export function MediaView({ kind, url, title, lazyVideo = true, className = '' }: MediaViewProps) {
   const [playing, setPlaying] = useState(!lazyVideo)
-  const [broken, setBroken] = useState(false)
 
   if (!url || (kind !== 'image' && kind !== 'video')) return null
 
   if (kind === 'image') {
-    if (broken) {
-      return (
-        <a href={url} target="_blank" rel="noreferrer" className="text-gold-400 text-sm underline">
-          Ver imagen
-        </a>
-      )
-    }
-    return (
-      <img
-        src={url}
-        alt={title}
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        onError={() => {
-          setBroken(true)
-        }}
-        className={`bg-night-900 aspect-video w-full rounded-lg object-cover ${className}`}
-      />
+    return isStoredPhoto(url) ? (
+      <StoredPhoto url={url} title={title} className={className} />
+    ) : (
+      <ImageView src={url} title={title} className={className} />
     )
   }
 

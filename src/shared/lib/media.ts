@@ -57,6 +57,19 @@ export function parseVideoUrl(url: string): VideoEmbed | null {
   return null
 }
 
+/** Prefijo de las fotos subidas al almacén privado: "storage:<carpeta>/<archivo>". */
+export const STORED_PHOTO_PREFIX = 'storage:'
+const storedPhoto = /^storage:[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg)$/
+
+export function isStoredPhoto(url: string | null): url is string {
+  return url !== null && storedPhoto.test(url)
+}
+
+/** Ruta dentro del almacén de una foto subida. */
+export function storedPhotoPath(url: string): string {
+  return url.slice(STORED_PHOTO_PREFIX.length)
+}
+
 export function isValidImageUrl(url: string): boolean {
-  return parse(url) !== null
+  return isStoredPhoto(url) || parse(url) !== null
 }
