@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type SubmitEvent } from 'react'
+import { useRef, useState, type SubmitEvent } from 'react'
 import type { CategoryRow, EditionPhase, NomineeKind } from '@/lib/database.types'
 import {
   Badge,
@@ -17,8 +17,9 @@ import {
 import { keys, useCurrentEdition, useCategories, useNominees } from '@/shared/data/queries'
 import { nomineeKindLabels, nomineeKinds, phaseCategoryStatus } from '@/shared/lib/labels'
 import { slugify } from '@/shared/lib/slug'
-import { createCategory, deleteCategory, swapPositions, updateCategory } from './api'
+import { createCategory, deleteCategory, saveCategoryOrder, updateCategory } from './api'
 import { CategoryStatusBadge } from './CategoryStatusBadge'
+import { moveItem } from './lib/reorder'
 
 function CategoryForm({
   editionId,
@@ -178,11 +179,24 @@ export function CategoriesPanel() {
   const nominees = useNominees(editionId)
   const [editing, setEditing] = useState<CategoryRow | 'new' | null>(null)
   const [deleting, setDeleting] = useState<CategoryRow | null>(null)
+  // Orden sin guardar: ids en el orden nuevo. null = el del servidor
+  const [draft, setDraft] = useState<string[] | null>(null)
+  const [dragId, setDragId] = useState<string | null>(null)
+  const [compact, setCompact] = useState(false)
+  const itemRefs = useRef(new Map<string, HTMLLIElement>())
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.all })
-  const move = useMutation({
-    mutationFn: ([a, b]: [CategoryRow, CategoryRow]) => swapPositions(a, b),
-    onSettled: refresh,
+  const saveOrder = useMutation({
+    mutationFn: (ordered: CategoryRow[]) => saveCategoryOrder(ordered),
+    onSuccess: async (_, ordered) => {
+      if (editionId)
+        queryClient.setQueryData(
+          keys.categories(editionId),
+          ordered.map((c, index) => ({ ...c, position: index + 1 })),
+        )
+      setDraft(null)
+      await refresh()
+    },
   })
   const remove = useMutation({
     mutationFn: (id: string) => deleteCategory(id),
@@ -196,10 +210,36 @@ export function CategoriesPanel() {
   if (!edition.data || !editionId) return <ErrorAlert error={edition.error} />
   if (categories.error) return <ErrorAlert error={categories.error} />
 
-  const list = categories.data
+  const serverList = categories.data
+  const serverIds = serverList.map((c) => c.id)
+  const byId = new Map(serverList.map((c) => [c.id, c]))
+  // Las categorías que aparezcan o desaparezcan mientras se ordena no rompen el borrador
+  const draftIds = draft?.filter((id) => byId.has(id))
+  const orderIds = draftIds
+    ? [...draftIds, ...serverIds.filter((id) => !draftIds.includes(id))]
+    : serverIds
+  const list = orderIds.map((id) => byId.get(id)).filter((c): c is CategoryRow => Boolean(c))
+  const dirty = orderIds.some((id, index) => id !== serverIds[index])
+
+  const move = (from: number, to: number) => {
+    setDraft(moveItem(orderIds, from, to))
+  }
+
+  const dragTo = (clientY: number) => {
+    if (!dragId) return
+    const from = orderIds.indexOf(dragId)
+    // El destino es cuántas de las demás quedan por encima del puntero
+    const target = orderIds.filter((id) => {
+      if (id === dragId) return false
+      const rect = itemRefs.current.get(id)?.getBoundingClientRect()
+      return rect ? rect.top + rect.height / 2 < clientY : false
+    }).length
+    if (from !== -1 && from !== target) move(from, target)
+  }
+
   const nomineeCount = (id: string) =>
     (nominees.data ?? []).filter((n) => n.category_id === id && n.status !== 'rejected').length
-  const nextPosition = Math.max(0, ...list.map((c) => c.position)) + 1
+  const nextPosition = Math.max(0, ...serverList.map((c) => c.position)) + 1
 
   return (
     <div className="space-y-4">
@@ -207,36 +247,104 @@ export function CategoriesPanel() {
         <p className="text-stone-400">
           {list.length} categorías. Las nuevas entran en la fase actual de la gala.
         </p>
-        <Button
-          onClick={() => {
-            setEditing('new')
-          }}
-        >
-          Nueva categoría
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {list.length > 1 && (
+            <Button
+              variant="secondary"
+              aria-pressed={compact}
+              onClick={() => {
+                setCompact(!compact)
+              }}
+            >
+              {compact ? 'Vista completa' : 'Vista compacta'}
+            </Button>
+          )}
+          <Button
+            onClick={() => {
+              setEditing('new')
+            }}
+          >
+            Nueva categoría
+          </Button>
+        </div>
       </div>
-      <ErrorAlert error={move.error} />
+      {list.length > 1 && (
+        <p className="text-sm text-stone-500">
+          Arrastra el asa ⠿ (o usa ▲ ▼) para cambiar el orden y pulsa «Guardar orden».
+        </p>
+      )}
 
       {list.length === 0 ? (
         <EmptyState title="Todavía no hay categorías">
           Crea el primer premio: «Mejor vídeo del año», «Frase del año»…
         </EmptyState>
       ) : (
-        <ol className="space-y-3">
+        <ol className={compact ? 'space-y-1.5' : 'space-y-3'}>
           {list.map((category, index) => {
-            const previous = list[index - 1]
-            const next = list[index + 1]
+            const dragging = dragId === category.id
+            const isLast = index === list.length - 1
             return (
-              <li key={category.id}>
-                <Card className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div className="flex gap-1 sm:flex-col">
+              <li
+                key={category.id}
+                ref={(node) => {
+                  if (node) itemRefs.current.set(category.id, node)
+                  else itemRefs.current.delete(category.id)
+                }}
+              >
+                <Card
+                  className={`flex items-center gap-3 transition-shadow ${
+                    compact ? 'py-2! sm:py-2!' : 'flex-col sm:flex-row'
+                  } ${dragging ? 'ring-gold-400 shadow-lg ring-2' : ''}`}
+                >
+                  <div
+                    className={`flex items-center gap-1 ${compact ? '' : 'self-start sm:self-center'}`}
+                  >
+                    <button
+                      type="button"
+                      aria-label={`Arrastrar ${category.name} (o usa las flechas del teclado)`}
+                      title="Arrastra para cambiar el orden"
+                      className={`hover:bg-night-700 hover:text-gold-300 focus-visible:outline-gold-400 touch-none rounded-lg px-2 py-1 text-lg text-stone-400 select-none focus-visible:outline-2 ${
+                        dragging ? 'cursor-grabbing' : 'cursor-grab'
+                      }`}
+                      onPointerDown={(event) => {
+                        event.currentTarget.setPointerCapture(event.pointerId)
+                        setDragId(category.id)
+                      }}
+                      onPointerMove={(event) => {
+                        dragTo(event.clientY)
+                      }}
+                      onPointerUp={() => {
+                        setDragId(null)
+                      }}
+                      onPointerCancel={() => {
+                        setDragId(null)
+                      }}
+                      onKeyDown={(event) => {
+                        const to =
+                          event.key === 'ArrowUp'
+                            ? index - 1
+                            : event.key === 'ArrowDown'
+                              ? index + 1
+                              : event.key === 'Home'
+                                ? 0
+                                : event.key === 'End'
+                                  ? list.length - 1
+                                  : null
+                        if (to === null) return
+                        event.preventDefault()
+                        move(index, to)
+                      }}
+                    >
+                      ⠿
+                    </button>
                     <Button
                       size="sm"
                       variant="ghost"
                       aria-label={`Subir ${category.name}`}
-                      disabled={!previous || move.isPending}
-                      onClick={() => {
-                        if (previous) move.mutate([category, previous])
+                      title="Subir (mantén Mayús para llevarla al principio)"
+                      disabled={index === 0}
+                      onClick={(event) => {
+                        move(index, event.shiftKey ? 0 : index - 1)
                       }}
                     >
                       ▲
@@ -245,9 +353,10 @@ export function CategoriesPanel() {
                       size="sm"
                       variant="ghost"
                       aria-label={`Bajar ${category.name}`}
-                      disabled={!next || move.isPending}
-                      onClick={() => {
-                        if (next) move.mutate([category, next])
+                      title="Bajar (mantén Mayús para llevarla al final)"
+                      disabled={isLast}
+                      onClick={(event) => {
+                        move(index, event.shiftKey ? list.length - 1 : index + 1)
                       }}
                     >
                       ▼
@@ -259,47 +368,80 @@ export function CategoriesPanel() {
                       <span className="font-semibold">{category.name}</span>
                       <CategoryStatusBadge status={category.status} />
                     </div>
-                    {category.description && (
+                    {!compact && category.description && (
                       <p className="mt-1 text-sm text-stone-400">{category.description}</p>
                     )}
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {category.all_members ? (
-                        <Badge tone="gold">👥 Todos los miembros</Badge>
-                      ) : (
-                        category.allowed_kinds.map((kind) => (
-                          <Badge key={kind}>{nomineeKindLabels[kind]}</Badge>
-                        ))
-                      )}
-                      <Badge tone="purple">{nomineeCount(category.id)} nominados</Badge>
+                    {!compact && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {category.all_members ? (
+                          <Badge tone="gold">👥 Todos los miembros</Badge>
+                        ) : (
+                          category.allowed_kinds.map((kind) => (
+                            <Badge key={kind}>{nomineeKindLabels[kind]}</Badge>
+                          ))
+                        )}
+                        <Badge tone="purple">{nomineeCount(category.id)} nominados</Badge>
+                      </div>
+                    )}
+                  </div>
+                  {!compact && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setEditing(category)
+                        }}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-300"
+                        onClick={() => {
+                          remove.reset()
+                          setDeleting(category)
+                        }}
+                      >
+                        Borrar
+                      </Button>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setEditing(category)
-                      }}
-                    >
-                      Editar
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-red-300"
-                      onClick={() => {
-                        remove.reset()
-                        setDeleting(category)
-                      }}
-                    >
-                      Borrar
-                    </Button>
-                  </div>
+                  )}
                 </Card>
               </li>
             )
           })}
         </ol>
+      )}
+
+      {dirty && (
+        <div className="border-gold-500 bg-night-900/95 sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 shadow-xl backdrop-blur">
+          <p className="text-gold-200 text-sm">
+            Has cambiado el orden. Guárdalo para que se aplique.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              disabled={saveOrder.isPending}
+              onClick={() => {
+                saveOrder.reset()
+                setDraft(null)
+              }}
+            >
+              Deshacer
+            </Button>
+            <Button
+              loading={saveOrder.isPending}
+              onClick={() => {
+                saveOrder.mutate(list)
+              }}
+            >
+              Guardar orden
+            </Button>
+          </div>
+          <ErrorAlert error={saveOrder.error} />
+        </div>
       )}
 
       <Modal

@@ -1,5 +1,6 @@
 import type { CategoryRow, CategoryStatus, Database } from '@/lib/database.types'
 import { getSupabase } from '@/lib/supabase'
+import { positionChanges } from './lib/reorder'
 
 type CategoryInsert = Database['public']['Tables']['categories']['Insert']
 type CategoryUpdate = Database['public']['Tables']['categories']['Update']
@@ -23,10 +24,9 @@ export async function deleteCategory(id: string): Promise<void> {
   if (error) throw error
 }
 
-/** Intercambia la posición de dos categorías (para subir y bajar). */
-export async function swapPositions(a: CategoryRow, b: CategoryRow): Promise<void> {
-  // Si comparten posición, se separan para que el orden quede estable
-  const posA = a.position === b.position ? b.position + 1 : b.position
-  await updateCategory(a.id, { position: posA })
-  await updateCategory(b.id, { position: a.position })
+/** Guarda el orden de las categorías tal como vienen (1, 2, 3…), tocando solo las que cambian. */
+export async function saveCategoryOrder(ordered: readonly CategoryRow[]): Promise<void> {
+  await Promise.all(
+    positionChanges(ordered).map(({ id, position }) => updateCategory(id, { position })),
+  )
 }
