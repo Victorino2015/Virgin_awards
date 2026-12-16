@@ -96,6 +96,7 @@ registro normal no puede poner. Si alguien olvida su contraseña, el admin usa �
 | Función                                      | Quién   | Qué hace                                                  |
 | -------------------------------------------- | ------- | --------------------------------------------------------- |
 | `propose_nominee`                            | Miembro | Propone un nominado o se suma a uno que ya existe         |
+| `update_my_display_name`                     | Miembro | Cambia su propio nombre visible (máximo 40 caracteres)    |
 | `admin_set_phase`                            | Admin   | Cambia la fase y mueve con ella las categorías publicadas |
 | `admin_merge_nominees`                       | Admin   | Fusiona duplicados moviendo nominaciones y votos          |
 | `admin_create_invite` / `admin_reset_access` | Admin   | Códigos de invitación                                     |

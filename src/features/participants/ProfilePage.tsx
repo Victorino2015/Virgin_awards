@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type SubmitEvent } from 'react'
 import { roleLabels } from '@/shared/lib/labels'
 import {
@@ -12,9 +12,50 @@ import {
   PageHeader,
   TextField,
 } from '@/shared/components'
-import { changePassword } from './api'
+import { keys } from '@/shared/data/queries'
+import { changePassword, MAX_DISPLAY_NAME, updateMyDisplayName } from './api'
 import { useAuth, useMe } from './auth-context'
 import { MIN_PASSWORD } from './RegisterPage'
+
+function DisplayNameForm({ current }: { current: string }) {
+  const queryClient = useQueryClient()
+  const [name, setName] = useState(current)
+  const save = useMutation({
+    mutationFn: () => updateMyDisplayName(name),
+    // Se refresca todo: el nombre sale en la cabecera, las listas del grupo, las estadísticas…
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.all }),
+  })
+  const trimmed = name.trim()
+  const unchanged = trimmed === current
+
+  const onSubmit = (event: SubmitEvent) => {
+    event.preventDefault()
+    if (!trimmed || unchanged) return
+    save.mutate()
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="max-w-sm space-y-4">
+      <TextField
+        label="Nombre visible"
+        hint="Es como te ve el resto del grupo. Tu usuario para entrar no cambia."
+        required
+        maxLength={MAX_DISPLAY_NAME}
+        autoComplete="nickname"
+        value={name}
+        onChange={(event) => {
+          setName(event.target.value)
+          save.reset()
+        }}
+      />
+      <ErrorAlert error={save.error} />
+      {save.isSuccess && <Alert tone="success">Nombre cambiado.</Alert>}
+      <Button type="submit" loading={save.isPending} disabled={!trimmed || unchanged}>
+        Guardar nombre
+      </Button>
+    </form>
+  )
+}
 
 export function ProfilePage() {
   const me = useMe()
@@ -56,6 +97,11 @@ export function ProfilePage() {
             <Badge tone={me.role === 'admin' ? 'gold' : 'neutral'}>{roleLabels[me.role]}</Badge>
           </div>
         </div>
+      </Card>
+
+      <Card>
+        <CardTitle className="mb-4">Nombre visible</CardTitle>
+        <DisplayNameForm current={me.display_name} />
       </Card>
 
       <Card>

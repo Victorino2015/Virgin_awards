@@ -168,6 +168,7 @@ export type Database = {
       admin_create_invite: { Args: { p_participant_id: string }; Returns: string }
       admin_reset_access: { Args: { p_participant_id: string }; Returns: string }
       admin_delete_participant: { Args: { p_participant_id: string }; Returns: undefined }
+      update_my_display_name: { Args: { p_display_name: string }; Returns: undefined }
       admin_set_phase: {
         Args: { p_edition_id: string; p_phase: EditionPhase }
         Returns: undefined

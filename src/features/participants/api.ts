@@ -26,6 +26,16 @@ export async function register(
   if (!data.session) await signIn(normalized, password)
 }
 
+export const MAX_DISPLAY_NAME = 40
+
+/** Cambia el nombre visible de quien tiene la sesión iniciada. */
+export async function updateMyDisplayName(displayName: string): Promise<void> {
+  const { error } = await getSupabase().rpc('update_my_display_name', {
+    p_display_name: displayName.trim(),
+  })
+  if (error) throw error
+}
+
 export async function changePassword(password: string): Promise<void> {
   const { error } = await getSupabase().auth.updateUser({ password })
   if (error) throw error

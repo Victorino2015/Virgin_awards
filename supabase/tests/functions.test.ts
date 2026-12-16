@@ -507,3 +507,52 @@ describe('fotos', () => {
     expect(result).toMatch(/nominees_media_url_check/)
   })
 })
+
+describe('nombre visible propio', () => {
+  const nameOf = async (tx: Tx, username: string) =>
+    scalar<string>(tx, 'select display_name as v from public.participants where id = $1', [
+      participant(username),
+    ])
+
+  it('cada miembro cambia solo su propio nombre, recortando espacios', async () => {
+    await asUser(db, user('ana'), async (tx) => {
+      await tx.query('select public.update_my_display_name($1)', ['  Anita  '])
+      expect(await nameOf(tx, 'ana')).toBe('Anita')
+      expect(await nameOf(tx, 'bruno')).toBe('Bruno')
+    })
+  })
+
+  it('rechaza nombres vacíos o demasiado largos', async () => {
+    await asUser(db, user('ana'), async (tx) => {
+      expect(await errorOf(tx.query('select public.update_my_display_name($1)', ['   ']))).toMatch(
+        /Escribe un nombre/,
+      )
+    })
+    await asUser(db, user('ana'), async (tx) => {
+      expect(
+        await errorOf(tx.query('select public.update_my_display_name($1)', ['a'.repeat(41)])),
+      ).toMatch(/40 caracteres/)
+    })
+  })
+
+  it('sin sesión no se puede usar', async () => {
+    await asUser(db, null, async (tx) => {
+      expect(
+        await errorOf(tx.query('select public.update_my_display_name($1)', ['Nadie'])),
+      ).not.toBe('')
+    })
+  })
+
+  it('un miembro sigue sin poder editar la tabla directamente', async () => {
+    await asUser(db, user('ana'), async (tx) => {
+      await tx.query(`update public.participants set role = 'admin' where id = $1`, [
+        participant('ana'),
+      ])
+      expect(
+        await scalar<string>(tx, 'select role::text as v from public.participants where id = $1', [
+          participant('ana'),
+        ]),
+      ).toBe('member')
+    })
+  })
+})
