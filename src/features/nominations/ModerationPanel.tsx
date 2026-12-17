@@ -330,10 +330,10 @@ export function ModerationPanel() {
                             setStatus.mutate({ id: nominee.id, status: 'approved' })
                           }}
                         >
-                          {nominee.status === 'rejected' ? 'Volver a aprobar' : 'Aprobar'}
+                          Aprobar
                         </Button>
                       )}
-                      {nominee.status !== 'rejected' && (
+                      {nominee.status === 'approved' && (
                         <Button
                           size="sm"
                           variant="secondary"
