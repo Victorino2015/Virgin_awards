@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type SubmitEvent } from 'react'
+import { useRef, useState, type SubmitEvent } from 'react'
 import type { CategoryRow, NomineeRow } from '@/lib/database.types'
+import { useMe } from '@/features/participants'
 import {
   Alert,
   Avatar,
@@ -146,6 +147,8 @@ type Dialog =
 
 export function ModerationPanel() {
   const queryClient = useQueryClient()
+  const me = useMe()
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const edition = useCurrentEdition()
   const editionId = edition.data?.id
   const categories = useCategories(editionId)
@@ -190,15 +193,28 @@ export function ModerationPanel() {
     return <EmptyState title="No hay categorías">Créalas en la pestaña Categorías.</EmptyState>
   }
 
-  const selected = allCategories.find((c) => c.id === categoryId) ?? allCategories[0]
+  const selectedIndex = Math.max(
+    0,
+    allCategories.findIndex((c) => c.id === categoryId),
+  )
+  const selected = allCategories[selectedIndex]
   if (!selected) return null
+  const previous = allCategories[selectedIndex - 1]
+  const next = allCategories[selectedIndex + 1]
+  const goTo = (category: CategoryRow) => {
+    setCategoryId(category.id)
+    titleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const all = nominees.data ?? []
   const inCategory = all.filter((n) => n.category_id === selected.id)
   const visible = onlyPending ? inCategory.filter((n) => n.status === 'pending') : inCategory
   const pendingCount = inCategory.filter((n) => n.status === 'pending').length
   const names = new Map((participants.data ?? []).map((p) => [p.id, p.display_name]))
-  const nominationCount = (id: string) =>
-    (nominations.data ?? []).filter((n) => n.nominee_id === id).length
+  const nominatorsOf = (id: string) =>
+    (nominations.data ?? [])
+      .filter((n) => n.nominee_id === id)
+      .map((n) => (n.participant_id === me.id ? 'Tú' : (names.get(n.participant_id) ?? '—')))
+      .sort((a, b) => (a === 'Tú' ? -1 : b === 'Tú' ? 1 : a.localeCompare(b, 'es')))
   const canDelete = selected.status === 'draft' || selected.status === 'nominations_open'
   const pendingPerCategory = (id: string) =>
     all.filter((n) => n.category_id === id && n.status === 'pending').length
@@ -250,6 +266,24 @@ export function ModerationPanel() {
       />
       <ErrorAlert error={setStatus.error ?? approveAll.error} />
 
+      <div ref={titleRef} className="border-night-600 scroll-mt-4 border-b pb-3">
+        <p className="text-xs tracking-wide text-stone-500 uppercase">
+          Categoría {selectedIndex + 1} de {allCategories.length} ·{' '}
+          {categoryStatusLabels[selected.status]}
+        </p>
+        <h2 className="font-display text-gold-300 text-3xl break-words sm:text-4xl">
+          {selected.name}
+        </h2>
+      </div>
+
+      <p className="text-xs text-stone-500">
+        <strong className="text-stone-400">Retirar</strong> lo saca de la votación pero lo conserva
+        con sus nominaciones (puedes volver a aprobarlo).{' '}
+        <strong className="text-stone-400">Borrar</strong> lo elimina para siempre junto con sus
+        nominaciones, y solo se puede mientras la categoría está en borrador o con nominaciones
+        abiertas.
+      </p>
+
       {visible.length === 0 ? (
         <EmptyState title={onlyPending ? 'Nada pendiente' : 'Sin nominados todavía'} />
       ) : (
@@ -258,6 +292,7 @@ export function ModerationPanel() {
             const merged = nominee.merged_into_id
               ? all.find((n) => n.id === nominee.merged_into_id)
               : null
+            const nominators = nominatorsOf(nominee.id)
             return (
               <li key={nominee.id}>
                 <Card
@@ -268,11 +303,16 @@ export function ModerationPanel() {
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold break-words">{nominee.name}</p>
                       <p className="text-xs text-stone-500">
-                        {nomineeKindLabels[nominee.kind]} · {nominationCount(nominee.id)}{' '}
-                        nominaciones
+                        {nomineeKindLabels[nominee.kind]} · {nominators.length}{' '}
+                        {nominators.length === 1 ? 'nominación' : 'nominaciones'}
                         {nominee.created_by &&
-                          ` · propuesto por ${names.get(nominee.created_by) ?? '—'}`}
+                          ` · propuesto por ${nominee.created_by === me.id ? 'ti' : (names.get(nominee.created_by) ?? '—')}`}
                       </p>
+                      {nominators.length > 0 && (
+                        <p className="mt-1 text-xs text-stone-400">
+                          Nominado por: {nominators.join(', ')}
+                        </p>
+                      )}
                     </div>
                     <Badge tone={statusTone[nominee.status]}>
                       {merged ? 'Fusionado' : nomineeStatusLabels[nominee.status]}
@@ -290,13 +330,14 @@ export function ModerationPanel() {
                             setStatus.mutate({ id: nominee.id, status: 'approved' })
                           }}
                         >
-                          Aprobar
+                          {nominee.status === 'rejected' ? 'Volver a aprobar' : 'Aprobar'}
                         </Button>
                       )}
                       {nominee.status !== 'rejected' && (
                         <Button
                           size="sm"
                           variant="secondary"
+                          title="Lo saca de la votación sin borrarlo; puedes volver a aprobarlo"
                           onClick={() => {
                             setStatus.mutate({ id: nominee.id, status: 'rejected' })
                           }}
@@ -329,6 +370,7 @@ export function ModerationPanel() {
                           size="sm"
                           variant="ghost"
                           className="text-red-300"
+                          title="Lo elimina para siempre con sus nominaciones"
                           onClick={() => {
                             remove.reset()
                             setDialog({ kind: 'delete', nominee })
@@ -345,6 +387,30 @@ export function ModerationPanel() {
           })}
         </ul>
       )}
+
+      <nav className="border-night-600 flex items-center justify-between gap-3 border-t pt-4">
+        <Button
+          variant="secondary"
+          disabled={!previous}
+          onClick={() => {
+            if (previous) goTo(previous)
+          }}
+        >
+          ← {previous ? previous.name : 'Anterior'}
+        </Button>
+        <span className="text-xs text-stone-500">
+          {selectedIndex + 1} / {allCategories.length}
+        </span>
+        <Button
+          variant="secondary"
+          disabled={!next}
+          onClick={() => {
+            if (next) goTo(next)
+          }}
+        >
+          {next ? next.name : 'Siguiente'} →
+        </Button>
+      </nav>
 
       <Modal
         open={dialog?.kind === 'add' || dialog?.kind === 'edit'}
@@ -425,7 +491,8 @@ export function ModerationPanel() {
       >
         <p>
           Se borrará «{dialog?.kind === 'delete' && dialog.nominee.name}» con sus nominaciones. Si
-          solo quieres sacarlo de la votación, usa «Retirar».
+          solo quieres sacarlo de la votación sin perder nada, usa «Retirar»: podrás volver a
+          aprobarlo cuando quieras.
         </p>
         <ErrorAlert error={remove.error} />
       </ConfirmDialog>
