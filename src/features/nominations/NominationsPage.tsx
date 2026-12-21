@@ -129,6 +129,8 @@ function CategoryNominations({
                   <span className="flex shrink-0 items-center gap-2">
                     {nominee?.status === 'approved' ? (
                       <Badge tone="green">Aprobado</Badge>
+                    ) : nominee?.status === 'rejected' ? (
+                      <Badge tone="red">Rechazado</Badge>
                     ) : (
                       <Badge tone="amber">Pendiente de revisión</Badge>
                     )}

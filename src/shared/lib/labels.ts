@@ -56,7 +56,7 @@ export const nomineeKinds: NomineeKind[] = ['participant', 'text', 'image', 'vid
 export const nomineeStatusLabels: Record<NomineeStatus, string> = {
   pending: 'Pendiente',
   approved: 'Aprobado',
-  rejected: 'Retirado',
+  rejected: 'Rechazado',
 }
 
 export const roleLabels: Record<ParticipantRole, string> = {

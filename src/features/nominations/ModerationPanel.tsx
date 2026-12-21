@@ -8,7 +8,6 @@ import {
   Badge,
   Button,
   Card,
-  Checkbox,
   ConfirmDialog,
   EmptyState,
   ErrorAlert,
@@ -33,6 +32,23 @@ import { emptyDraft, validateDraft, type NomineeDraft } from './lib/draft'
 import { NomineeFields } from './NomineeFields'
 
 const statusTone = { pending: 'amber', approved: 'green', rejected: 'red' } as const
+
+type Filter = 'all' | NomineeRow['status'] | 'merged'
+
+const filterLabels: Record<Filter, string> = {
+  all: 'Todos',
+  pending: 'Pendientes',
+  approved: 'Aprobados',
+  rejected: 'Rechazados',
+  merged: 'Fusionados',
+}
+const filters = Object.keys(filterLabels) as Filter[]
+
+/** Los fusionados se guardan como rechazados, pero se muestran aparte. */
+function matchesFilter(nominee: NomineeRow, filter: Filter): boolean {
+  if (filter === 'all') return true
+  return (nominee.merged_into_id ? 'merged' : nominee.status) === filter
+}
 
 function AddNomineeForm({ category, onDone }: { category: CategoryRow; onDone: () => void }) {
   const queryClient = useQueryClient()
@@ -156,7 +172,7 @@ export function ModerationPanel() {
   const nominations = useNominations(editionId)
   const participants = useParticipants()
   const [categoryId, setCategoryId] = useState('')
-  const [onlyPending, setOnlyPending] = useState(false)
+  const [filter, setFilter] = useState<Filter>('all')
   const [dialog, setDialog] = useState<Dialog>(null)
   const [mergeTarget, setMergeTarget] = useState('')
 
@@ -212,7 +228,8 @@ export function ModerationPanel() {
   }
   const all = nominees.data ?? []
   const inCategory = all.filter((n) => n.category_id === selected.id)
-  const visible = onlyPending ? inCategory.filter((n) => n.status === 'pending') : inCategory
+  const visible = inCategory.filter((n) => matchesFilter(n, filter))
+  const countOf = (option: Filter) => inCategory.filter((n) => matchesFilter(n, option)).length
   const pendingCount = inCategory.filter((n) => n.status === 'pending').length
   const names = new Map((participants.data ?? []).map((p) => [p.id, p.display_name]))
   const nominatorsOf = (id: string) =>
@@ -262,13 +279,6 @@ export function ModerationPanel() {
           Aprobar pendientes ({pendingCount})
         </Button>
       </div>
-      <Checkbox
-        label="Ver solo pendientes"
-        checked={onlyPending}
-        onChange={(event) => {
-          setOnlyPending(event.target.checked)
-        }}
-      />
       <ErrorAlert error={setStatus.error ?? approveAll.error} />
 
       <div ref={titleRef} className="border-night-600 scroll-mt-4 border-b pb-3">
@@ -281,8 +291,26 @@ export function ModerationPanel() {
         </h2>
       </div>
 
+      <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-2">
+        {filters
+          .filter((option) => option !== 'merged' || filter === 'merged' || countOf('merged') > 0)
+          .map((option) => (
+            <Button
+              key={option}
+              size="sm"
+              variant={filter === option ? 'primary' : 'secondary'}
+              aria-pressed={filter === option}
+              onClick={() => {
+                setFilter(option)
+              }}
+            >
+              {filterLabels[option]} ({countOf(option)})
+            </Button>
+          ))}
+      </div>
+
       <p className="text-xs text-stone-500">
-        <strong className="text-stone-400">Retirar</strong> lo saca de la votación pero lo conserva
+        <strong className="text-stone-400">Rechazar</strong> lo saca de la votación pero lo conserva
         con sus nominaciones (puedes volver a aprobarlo).{' '}
         <strong className="text-stone-400">Borrar</strong> lo elimina para siempre junto con sus
         nominaciones, y solo se puede mientras la categoría está en borrador o con nominaciones
@@ -295,7 +323,9 @@ export function ModerationPanel() {
       </p>
 
       {visible.length === 0 ? (
-        <EmptyState title={onlyPending ? 'Nada pendiente' : 'Sin nominados todavía'} />
+        <EmptyState
+          title={filter === 'all' ? 'Sin nominados todavía' : 'No hay nominados con este filtro'}
+        />
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
           {visible.map((nominee) => {
@@ -362,6 +392,7 @@ export function ModerationPanel() {
                       {nominee.status !== 'approved' && (
                         <Button
                           size="sm"
+                          disabled={setStatus.isPending}
                           onClick={() => {
                             setStatus.mutate({ id: nominee.id, status: 'approved' })
                           }}
@@ -369,16 +400,17 @@ export function ModerationPanel() {
                           Aprobar
                         </Button>
                       )}
-                      {nominee.status === 'approved' && (
+                      {nominee.status !== 'rejected' && (
                         <Button
                           size="sm"
                           variant="secondary"
                           title="Lo saca de la votación sin borrarlo; puedes volver a aprobarlo"
+                          disabled={setStatus.isPending}
                           onClick={() => {
                             setStatus.mutate({ id: nominee.id, status: 'rejected' })
                           }}
                         >
-                          Retirar
+                          Rechazar
                         </Button>
                       )}
                       <Button
@@ -527,7 +559,7 @@ export function ModerationPanel() {
       >
         <p>
           Se borrará «{dialog?.kind === 'delete' && dialog.nominee.name}» con sus nominaciones. Si
-          solo quieres sacarlo de la votación sin perder nada, usa «Retirar»: podrás volver a
+          solo quieres sacarlo de la votación sin perder nada, usa «Rechazar»: podrás volver a
           aprobarlo cuando quieras.
         </p>
         <ErrorAlert error={remove.error} />

@@ -63,3 +63,52 @@ describe('vincular un nominado con un miembro', () => {
     expect(screen.queryByLabelText('Si gana, cuenta para')).not.toBeInTheDocument()
   })
 })
+
+describe('estados y filtros', () => {
+  beforeEach(() => {
+    vi.mocked(updateNominee).mockReset().mockResolvedValue()
+    nominees = [
+      nominee('Pepa', 'x', null, 'pending'),
+      nominee('Aurora', 'x', null, 'approved'),
+      nominee('Rita', 'x', null, 'rejected'),
+      { ...nominee('Fusi', 'x', null, 'rejected'), merged_into_id: 'Aurora' },
+    ]
+  })
+
+  const shown = () =>
+    ['Pepa', 'Aurora', 'Rita', 'Fusi'].filter((name) => screen.queryByText(name) !== null)
+
+  it('filtra por estado y separa los fusionados de los rechazados', async () => {
+    renderPanel()
+    expect(shown()).toEqual(['Pepa', 'Aurora', 'Rita', 'Fusi'])
+    for (const [filter, name] of [
+      ['Pendientes (1)', 'Pepa'],
+      ['Aprobados (1)', 'Aurora'],
+      ['Rechazados (1)', 'Rita'],
+      ['Fusionados (1)', 'Fusi'],
+    ] as const) {
+      await userEvent.click(screen.getByRole('button', { name: filter }))
+      expect(shown()).toEqual([name])
+    }
+  })
+
+  it('un pendiente se puede rechazar sin aprobarlo antes', async () => {
+    renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Pendientes (1)' }))
+    expect(screen.getByRole('button', { name: 'Aprobar' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }))
+    await waitFor(() => {
+      expect(updateNominee).toHaveBeenCalledWith('Pepa', { status: 'rejected' })
+    })
+  })
+
+  it('un rechazado solo se puede volver a aprobar', async () => {
+    renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Rechazados (1)' }))
+    expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar' }))
+    await waitFor(() => {
+      expect(updateNominee).toHaveBeenCalledWith('Rita', { status: 'approved' })
+    })
+  })
+})
