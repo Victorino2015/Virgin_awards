@@ -39,6 +39,22 @@ describe('premios curiosos', () => {
     expect(award('mas-premiado')).toMatchObject({ winners: ['A'], detail: '2 premios' })
   })
 
+  it('un texto vinculado cuenta para su miembro, una sola vez por categoría', () => {
+    const linked = ['p1', 'p2'].map((id) => ({
+      ...nominee(id, 'z', null),
+      linked_participant_id: 'd',
+    }))
+    const tied = [vote('z', 'a', 'p1'), vote('z', 'b', 'p2')]
+    const result = computeCategoryResult(category('z'), linked, tied)
+    const [king] = computeCuriousAwards({
+      results: [result],
+      votes: tied,
+      nominations: [],
+      participants: people,
+    })
+    expect(king).toMatchObject({ id: 'mas-premiado', winners: ['D'], detail: '1 premio' })
+  })
+
   it('el que más nominó', () => {
     expect(award('mas-nominador')).toMatchObject({ winners: ['B'], detail: '2 nominaciones' })
   })

@@ -673,3 +673,80 @@ describe('nombre visible propio', () => {
     })
   })
 })
+
+describe('nominados vinculados a un miembro', () => {
+  const add = (tx: Tx, name: string, linked: string | null, status = 'approved') =>
+    scalar<string>(
+      tx,
+      `insert into public.nominees (category_id, kind, name, status, linked_participant_id)
+       values ($1, 'text', $2, $3, $4) returning id as v`,
+      [category('momento-epico'), name, status, linked],
+    )
+  const linkOf = (tx: Tx, id: string) =>
+    scalar<string | null>(
+      tx,
+      'select linked_participant_id as v from public.nominees where id = $1',
+      [id],
+    )
+
+  it('el admin lo pone y lo quita, y al fusionar se conserva', async () => {
+    await asUser(db, user('admin'), async (tx) => {
+      const source = await add(tx, 'El padre de Ana', null)
+      const target = await add(tx, 'Padre de Ana', null)
+      await tx.query('update public.nominees set linked_participant_id = $1 where id = $2', [
+        participant('ana'),
+        source,
+      ])
+      expect(await linkOf(tx, source)).toBe(participant('ana'))
+      await tx.query('select public.admin_merge_nominees($1, $2)', [source, target])
+      expect(await linkOf(tx, target)).toBe(participant('ana'))
+      await tx.query('update public.nominees set linked_participant_id = null where id = $1', [
+        target,
+      ])
+      expect(await linkOf(tx, target)).toBeNull()
+    })
+  })
+
+  it('un nominado de tipo miembro no admite vínculo', async () => {
+    const error = await asUser(db, user('admin'), (tx) =>
+      errorOf(
+        tx.query(
+          `update public.nominees set linked_participant_id = $1 where kind = 'participant'`,
+          [participant('ana')],
+        ),
+      ),
+    )
+    expect(error).toMatch(/nominees_linked_participant_check/)
+  })
+
+  it('un miembro no puede ponerlo ni al proponer ni después', async () => {
+    await asUser(db, user('admin'), async (tx) => {
+      await tx.query(`update public.categories set status = 'nominations_open' where id = $1`, [
+        category('momento-epico'),
+      ])
+      await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user('bruno')])
+      await tx.query(
+        `insert into public.nominees (category_id, kind, name, linked_participant_id)
+         values ($1, 'text', 'Trampa', $2)`,
+        [category('momento-epico'), participant('bruno')],
+      )
+      await tx.query(
+        'update public.nominees set linked_participant_id = $1 where category_id = $2',
+        [participant('bruno'), category('momento-epico')],
+      )
+      expect(
+        await scalar<number>(
+          tx,
+          'select count(*)::int as v from public.nominees where linked_participant_id = $1',
+          [participant('bruno')],
+        ),
+      ).toBe(0)
+      expect(
+        await scalar<number>(
+          tx,
+          `select count(*)::int as v from public.nominees where name = 'Trampa'`,
+        ),
+      ).toBe(1)
+    })
+  })
+})

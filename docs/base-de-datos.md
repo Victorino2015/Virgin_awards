@@ -30,6 +30,9 @@ base de datos (triggers y políticas RLS), porque cualquiera puede saltarse el f
 | `nominations`  | Quién propone a quién                                            | `category_id + participant_id + nominee_id` |
 | `votes`        | Quién vota a quién en cada categoría                             | `category_id + participant_id`              |
 
+Un nominado de tipo texto, imagen o vídeo puede tener un miembro vinculado (`linked_participant_id`): si
+gana, el premio cuenta para él en el podio y en los premios curiosos.
+
 Las nominaciones y los votos usan una clave foránea compuesta `(nominee_id, category_id)`, que impide
 votar en una categoría a un nominado de otra.
 
@@ -52,6 +55,7 @@ votar en una categoría a un nominado de otra.
 | Solo se vota a nominados aprobados y no fusionados                                      | `check_vote`       |
 | Solo se nomina con la categoría en `nominations_open` y dentro del límite               | `check_nomination` |
 | Los nominados que propone un miembro entran como `pending` y a su nombre                | `prepare_nominee`  |
+| El vínculo de un nominado con un miembro solo lo pone el admin                          | `prepare_nominee`  |
 | Cada categoría limita los tipos de nominado (p. ej. solo vídeo)                         | `prepare_nominee`  |
 
 ## Quién ve qué (RLS)

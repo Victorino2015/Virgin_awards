@@ -57,6 +57,22 @@ export function computeCategoryResult(
   return { category, total, entries, winners, tie: winners.length > 1 }
 }
 
+/** Miembro para el que cuenta un nominado: él mismo o el que vinculó el admin. */
+export function creditedParticipant(nominee: NomineeRow): string | null {
+  return nominee.participant_id ?? nominee.linked_participant_id
+}
+
+/** Premios de cada miembro (como mucho uno por categoría, aunque empate consigo mismo). */
+export function countWins(results: CategoryResult[]): Map<string, number> {
+  const wins = new Map<string, number>()
+  for (const result of results) {
+    for (const id of new Set(result.winners.map(creditedParticipant))) {
+      if (id) wins.set(id, (wins.get(id) ?? 0) + 1)
+    }
+  }
+  return wins
+}
+
 const votingStatuses: CategoryStatus[] = ['voting_open', 'closed', 'revealed']
 
 export interface ParticipationRow {

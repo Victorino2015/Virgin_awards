@@ -166,6 +166,11 @@ export function ModerationPanel() {
       updateNominee(id, { status }),
     onSettled: refresh,
   })
+  const link = useMutation({
+    mutationFn: ({ id, participantId }: { id: string; participantId: string | null }) =>
+      updateNominee(id, { linked_participant_id: participantId }),
+    onSettled: refresh,
+  })
   const approveAll = useMutation({ mutationFn: approvePending, onSettled: refresh })
   const merge = useMutation({
     mutationFn: ({ source, target }: { source: string; target: string }) =>
@@ -283,6 +288,11 @@ export function ModerationPanel() {
         nominaciones, y solo se puede mientras la categoría está en borrador o con nominaciones
         abiertas.
       </p>
+      <p className="text-xs text-stone-500">
+        <strong className="text-stone-400">Si gana, cuenta para</strong> vincula un texto, imagen o
+        vídeo con un miembro: si gana, el premio le suma en el podio y en los premios curiosos.
+        Puedes cambiarlo en cualquier fase.
+      </p>
 
       {visible.length === 0 ? (
         <EmptyState title={onlyPending ? 'Nada pendiente' : 'Sin nominados todavía'} />
@@ -319,10 +329,36 @@ export function ModerationPanel() {
                     </Badge>
                   </div>
                   <MediaView kind={nominee.kind} url={nominee.media_url} title={nominee.name} />
+                  {nominee.kind !== 'participant' && !merged && (
+                    <div className="mt-auto space-y-2">
+                      <SelectField
+                        label="Si gana, cuenta para"
+                        value={
+                          (link.isPending && link.variables.id === nominee.id
+                            ? link.variables.participantId
+                            : nominee.linked_participant_id) ?? ''
+                        }
+                        disabled={link.isPending}
+                        onChange={(event) => {
+                          link.mutate({ id: nominee.id, participantId: event.target.value || null })
+                        }}
+                      >
+                        <option value="">Nadie</option>
+                        {(participants.data ?? []).map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.display_name}
+                          </option>
+                        ))}
+                      </SelectField>
+                      {link.variables?.id === nominee.id && <ErrorAlert error={link.error} />}
+                    </div>
+                  )}
                   {merged ? (
                     <p className="text-sm text-stone-400">Fusionado en «{merged.name}».</p>
                   ) : (
-                    <div className="mt-auto flex flex-wrap gap-1">
+                    <div
+                      className={`flex flex-wrap gap-1 ${nominee.kind === 'participant' ? 'mt-auto' : ''}`}
+                    >
                       {nominee.status !== 'approved' && (
                         <Button
                           size="sm"

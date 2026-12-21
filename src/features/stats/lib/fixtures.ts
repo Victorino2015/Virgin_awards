@@ -41,6 +41,7 @@ export const nominee = (
   kind: participantId ? 'participant' : 'text',
   name: participantId ? participantId.toUpperCase() : id,
   participant_id: participantId,
+  linked_participant_id: null,
   media_url: null,
   status,
   merged_into_id: null,

@@ -4,6 +4,14 @@ import { computeCategoryResult } from '@/features/stats/lib/results'
 import { computePodium } from './podium'
 
 describe('computePodium', () => {
+  it('cuenta los nominados vinculados a un miembro', () => {
+    const father = { ...nominee('padre', 'x', null), linked_participant_id: 'a' }
+    const result = computeCategoryResult(category('x'), [father], [vote('x', 'b', 'padre')])
+    expect(computePodium([result], [person('a')])).toMatchObject([
+      { place: 1, wins: 1, people: [{ id: 'a' }] },
+    ])
+  })
+
   it('ordena por premios y agrupa empates', () => {
     const people = ['a', 'b', 'c', 'd'].map(person)
     const nominees = ['x', 'y', 'z', 'w'].flatMap((c) => [
