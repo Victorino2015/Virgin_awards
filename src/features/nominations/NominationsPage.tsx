@@ -29,7 +29,7 @@ import {
   useParticipants,
 } from '@/shared/data/queries'
 import { nomineeKindLabels } from '@/shared/lib/labels'
-import { deleteNomination, proposeNominee, supportNominee } from './api'
+import { proposeNominee, supportNominee, withdrawNomination } from './api'
 import { emptyDraft, validateDraft, type NomineeDraft } from './lib/draft'
 import { NomineeFields } from './NomineeFields'
 
@@ -77,7 +77,7 @@ function CategoryNominations({
     },
   })
   const support = useMutation({ mutationFn: supportNominee, onSuccess: refresh })
-  const remove = useMutation({ mutationFn: deleteNomination, onSuccess: refresh })
+  const remove = useMutation({ mutationFn: withdrawNomination, onSuccess: refresh })
 
   const limit = category.nominations_limit ?? edition.nominations_per_category
   const used = myNominations.length

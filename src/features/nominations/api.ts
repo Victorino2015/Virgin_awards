@@ -28,9 +28,15 @@ export async function supportNominee(nominee: NomineeRow): Promise<void> {
   })
 }
 
-export async function deleteNomination(id: string): Promise<void> {
-  const { error } = await getSupabase().from('nominations').delete().eq('id', id)
+/**
+ * Quita una nominación propia. Si nadie más lo había nominado, el nominado se
+ * elimina del todo, con su foto.
+ */
+export async function withdrawNomination(id: string): Promise<void> {
+  const { data, error } = await getSupabase().rpc('withdraw_nomination', { p_nomination_id: id })
   if (error) throw error
+  // La nominación ya está quitada: si falla borrar la foto, no es un error para el miembro
+  await Promise.allSettled(data.map(deletePhoto))
 }
 
 // --- Moderación (admin) ---

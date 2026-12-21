@@ -404,6 +404,123 @@ describe('proponer nominados', () => {
   })
 })
 
+describe('quitar una nominación', () => {
+  const as = (tx: Tx, who: string) =>
+    tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user(who)])
+  const propose = (tx: Tx, name: string) =>
+    scalar<string>(tx, `select public.propose_nominee($1, 'text', $2) as v`, [
+      category('momento-epico'),
+      name,
+    ])
+  /** Quita la nominación de esa persona, con su sesión. */
+  const withdraw = async (tx: Tx, who: string, nomineeId: string) => {
+    await as(tx, who)
+    const id = await scalar<string>(
+      tx,
+      'select id as v from public.nominations where nominee_id = $1 and participant_id = $2',
+      [nomineeId, participant(who)],
+    )
+    return scalar<string[]>(tx, 'select public.withdraw_nomination($1) as v', [id])
+  }
+  /** Lo que ve el admin en la moderación. */
+  const exists = async (tx: Tx, nomineeId: string) => {
+    await as(tx, 'admin')
+    const n = await scalar<number>(
+      tx,
+      'select count(*)::int as v from public.nominees where id = $1',
+      [nomineeId],
+    )
+    return n === 1
+  }
+
+  it.each(['bruno', 'admin'])('si era la única, el nominado desaparece (%s)', async (who) => {
+    await asUser(db, user(who), async (tx) => {
+      const id = await propose(tx, 'Me he confundido')
+      await as(tx, 'admin')
+      await tx.query(`update public.nominees set status = 'approved' where id = $1`, [id])
+      await withdraw(tx, who, id)
+      expect(await exists(tx, id)).toBe(false)
+    })
+  })
+
+  it('si alguien más lo nominó, se queda hasta que se quite el último', async () => {
+    await asUser(db, user('bruno'), async (tx) => {
+      const id = await propose(tx, 'El viaje a Lisboa')
+      await as(tx, 'elena')
+      await propose(tx, 'El viaje a Lisboa')
+      await withdraw(tx, 'bruno', id)
+      expect(await exists(tx, id)).toBe(true)
+      await withdraw(tx, 'elena', id)
+      expect(await exists(tx, id)).toBe(false)
+    })
+  })
+
+  it('devuelve la foto para borrarla y elimina también los duplicados fusionados', async () => {
+    await asUser(db, user('bruno'), async (tx) => {
+      const photo = `storage:${participant('bruno')}/00000000-0000-4000-8000-000000000abc.webp`
+      const id = await scalar<string>(
+        tx,
+        `select public.propose_nominee($1, 'image', 'Foto mala', null, $2) as v`,
+        [category('momento-epico'), photo],
+      )
+      const duplicate = await propose(tx, 'Foto malísima')
+      await as(tx, 'admin')
+      await tx.query('select public.admin_merge_nominees($1, $2)', [duplicate, id])
+      expect(await withdraw(tx, 'bruno', id)).toEqual([photo])
+      expect(await exists(tx, id)).toBe(false)
+      expect(await exists(tx, duplicate)).toBe(false)
+    })
+  })
+
+  it('conserva los que añadió el admin a mano y los retirados', async () => {
+    await asUser(db, user('admin'), async (tx) => {
+      const manual = await scalar<string>(
+        tx,
+        `insert into public.nominees (category_id, kind, name, status)
+         values ($1, 'text', 'Añadido a mano', 'approved') returning id as v`,
+        [category('momento-epico')],
+      )
+      await as(tx, 'bruno')
+      await propose(tx, 'Añadido a mano')
+      const rejected = await propose(tx, 'Retirado')
+      await as(tx, 'admin')
+      await tx.query(`update public.nominees set status = 'rejected' where id = $1`, [rejected])
+      await withdraw(tx, 'bruno', manual)
+      await withdraw(tx, 'bruno', rejected)
+      expect(await exists(tx, manual)).toBe(true)
+      expect(await exists(tx, rejected)).toBe(true)
+    })
+  })
+
+  it('no se puede quitar la de otro ni con las nominaciones cerradas', async () => {
+    await asUser(db, user('bruno'), async (tx) => {
+      const id = await propose(tx, 'El viaje a Lisboa')
+      const nomination = await scalar<string>(
+        tx,
+        'select id as v from public.nominations where nominee_id = $1',
+        [id],
+      )
+      await as(tx, 'elena')
+      await tx.query('select public.withdraw_nomination($1)', [nomination])
+      expect(await exists(tx, id)).toBe(true)
+      expect(
+        await scalar<number>(
+          tx,
+          'select count(*)::int as v from public.nominations where id = $1',
+          [nomination],
+        ),
+      ).toBe(1)
+      await tx.query(`update public.categories set status = 'voting_open' where id = $1`, [
+        category('momento-epico'),
+      ])
+      await as(tx, 'bruno')
+      expect(
+        await errorOf(tx.query('select public.withdraw_nomination($1)', [nomination])),
+      ).toMatch(/no están abiertas/)
+    })
+  })
+})
+
 describe('fusionar duplicados', () => {
   it('mueve nominaciones y votos al nominado que se conserva', async () => {
     const result = await asUser(db, user('admin'), async (tx) => {

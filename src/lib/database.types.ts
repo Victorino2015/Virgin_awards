@@ -187,6 +187,10 @@ export type Database = {
         }
         Returns: string
       }
+      withdraw_nomination: {
+        Args: { p_nomination_id: string }
+        Returns: string[]
+      }
       get_vote_participation: {
         Args: { p_edition_id: string }
         Returns: { category_id: string; participant_id: string; voted_at: string }[]
