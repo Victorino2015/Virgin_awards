@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { seedData } from '../../scripts/seed/data.ts'
 import { seedIds } from '../../scripts/seed/plan.ts'
 import {
+  applyMigrations,
   applySeed,
   asUser,
   asUserCommit,
@@ -674,49 +675,60 @@ describe('nombre visible propio', () => {
   })
 })
 
-describe('nominados vinculados a un miembro', () => {
-  const add = (tx: Tx, name: string, linked: string | null, status = 'approved') =>
+describe('nominados vinculados a miembros', () => {
+  const add = (tx: Tx, name: string) =>
     scalar<string>(
       tx,
-      `insert into public.nominees (category_id, kind, name, status, linked_participant_id)
-       values ($1, 'text', $2, $3, $4) returning id as v`,
-      [category('momento-epico'), name, status, linked],
+      `insert into public.nominees (category_id, kind, name, status)
+       values ($1, 'text', $2, 'approved') returning id as v`,
+      [category('momento-epico'), name],
     )
-  const linkOf = (tx: Tx, id: string) =>
-    scalar<string | null>(
+  const setLinks = (tx: Tx, id: string, usernames: string[]) =>
+    tx.query('update public.nominees set linked_participant_ids = $1::uuid[] where id = $2', [
+      `{${usernames.map(participant).join(',')}}`,
+      id,
+    ])
+  const linksOf = (tx: Tx, id: string) =>
+    scalar<string[] | null>(
       tx,
-      'select linked_participant_id as v from public.nominees where id = $1',
+      'select linked_participant_ids as v from public.nominees where id = $1',
       [id],
     )
 
-  it('el admin lo pone y lo quita, y al fusionar se conserva', async () => {
+  it('el admin vincula a varios, sin repetidos, y puede quitarlos todos', async () => {
     await asUser(db, user('admin'), async (tx) => {
-      const source = await add(tx, 'El padre de Ana', null)
-      const target = await add(tx, 'Padre de Ana', null)
-      await tx.query('update public.nominees set linked_participant_id = $1 where id = $2', [
-        participant('ana'),
-        source,
-      ])
-      expect(await linkOf(tx, source)).toBe(participant('ana'))
+      const id = await add(tx, 'La pareja')
+      await setLinks(tx, id, ['bruno', 'ana', 'ana'])
+      expect(await linksOf(tx, id)).toEqual([participant('ana'), participant('bruno')])
+      await setLinks(tx, id, [])
+      expect(await linksOf(tx, id)).toBeNull()
+    })
+  })
+
+  it('al fusionar se conservan los vínculos', async () => {
+    await asUser(db, user('admin'), async (tx) => {
+      const source = await add(tx, 'El padre de Ana')
+      const target = await add(tx, 'Padre de Ana')
+      await setLinks(tx, source, ['ana'])
       await tx.query('select public.admin_merge_nominees($1, $2)', [source, target])
-      expect(await linkOf(tx, target)).toBe(participant('ana'))
-      await tx.query('update public.nominees set linked_participant_id = null where id = $1', [
-        target,
-      ])
-      expect(await linkOf(tx, target)).toBeNull()
+      expect(await linksOf(tx, target)).toEqual([participant('ana')])
+    })
+  })
+
+  it('al borrar un miembro se quita del vínculo y quedan los demás', async () => {
+    await asUser(db, user('admin'), async (tx) => {
+      const id = await add(tx, 'La pareja')
+      await setLinks(tx, id, ['ana', 'bruno'])
+      await tx.query('select public.admin_delete_participant($1)', [participant('ana')])
+      expect(await linksOf(tx, id)).toEqual([participant('bruno')])
     })
   })
 
   it('un nominado de tipo miembro no admite vínculo', async () => {
     const error = await asUser(db, user('admin'), (tx) =>
-      errorOf(
-        tx.query(
-          `update public.nominees set linked_participant_id = $1 where kind = 'participant'`,
-          [participant('ana')],
-        ),
-      ),
+      errorOf(setLinks(tx, nominee('companero-del-ano', 'ana'), ['ana'])),
     )
-    expect(error).toMatch(/nominees_linked_participant_check/)
+    expect(error).toMatch(/nominees_linked_participants_check/)
   })
 
   it('un miembro no puede ponerlo ni al proponer ni después', async () => {
@@ -726,27 +738,36 @@ describe('nominados vinculados a un miembro', () => {
       ])
       await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user('bruno')])
       await tx.query(
-        `insert into public.nominees (category_id, kind, name, linked_participant_id)
-         values ($1, 'text', 'Trampa', $2)`,
+        `insert into public.nominees (category_id, kind, name, linked_participant_ids)
+         values ($1, 'text', 'Trampa', array[$2::uuid])`,
         [category('momento-epico'), participant('bruno')],
       )
-      await tx.query(
-        'update public.nominees set linked_participant_id = $1 where category_id = $2',
-        [participant('bruno'), category('momento-epico')],
+      const id = await scalar<string>(
+        tx,
+        `select id as v from public.nominees where name = 'Trampa'`,
       )
-      expect(
-        await scalar<number>(
-          tx,
-          'select count(*)::int as v from public.nominees where linked_participant_id = $1',
-          [participant('bruno')],
-        ),
-      ).toBe(0)
-      expect(
-        await scalar<number>(
-          tx,
-          `select count(*)::int as v from public.nominees where name = 'Trampa'`,
-        ),
-      ).toBe(1)
+      expect(await linksOf(tx, id)).toBeNull()
+      await setLinks(tx, id, ['bruno'])
+      expect(await linksOf(tx, id)).toBeNull()
     })
   })
+})
+
+describe('migración a varios vínculos', () => {
+  it('conserva el vínculo único que ya había', async () => {
+    const old = await createTestDb('20261221010000')
+    await old.exec(`
+      insert into public.editions (id, name) values ('00000000-0000-4000-9000-000000000001', 'G');
+      insert into public.participants (id, username, display_name)
+        values ('00000000-0000-4000-9000-000000000002', 'victor', 'Víctor');
+      insert into public.categories (id, edition_id, slug, name)
+        values ('00000000-0000-4000-9000-000000000003', '00000000-0000-4000-9000-000000000001', 'p', 'P');
+      insert into public.nominees (category_id, kind, name, linked_participant_id)
+        values ('00000000-0000-4000-9000-000000000003', 'text', 'El padre de Víctor',
+                '00000000-0000-4000-9000-000000000002');
+    `)
+    await applyMigrations(old, (file) => file > '20261221010000_vincular_nominados.sql')
+    const { rows } = await old.query('select linked_participant_ids from public.nominees')
+    expect(rows).toEqual([{ linked_participant_ids: ['00000000-0000-4000-9000-000000000002'] }])
+  }, 60_000)
 })

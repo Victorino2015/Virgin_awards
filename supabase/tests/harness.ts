@@ -53,15 +53,23 @@ const supabaseStub = `
   grant execute on function storage.foldername(text) to anon, authenticated, service_role;
 `
 
-export async function createTestDb(): Promise<PGlite> {
-  const db = new PGlite()
-  await db.exec(supabaseStub)
+export async function applyMigrations(
+  db: PGlite,
+  include: (file: string) => boolean = () => true,
+): Promise<void> {
   const files = readdirSync(migrationsDir)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => f.endsWith('.sql') && include(f))
     .sort()
   for (const file of files) {
     await db.exec(readFileSync(join(migrationsDir, file), 'utf8'))
   }
+}
+
+/** Base de datos con todas las migraciones o solo hasta la versión indicada. */
+export async function createTestDb(upTo?: string): Promise<PGlite> {
+  const db = new PGlite()
+  await db.exec(supabaseStub)
+  await applyMigrations(db, (file) => !upTo || file.slice(0, upTo.length) <= upTo)
   return db
 }
 

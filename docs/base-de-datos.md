@@ -30,8 +30,8 @@ base de datos (triggers y políticas RLS), porque cualquiera puede saltarse el f
 | `nominations`  | Quién propone a quién                                            | `category_id + participant_id + nominee_id` |
 | `votes`        | Quién vota a quién en cada categoría                             | `category_id + participant_id`              |
 
-Un nominado de tipo texto, imagen o vídeo puede tener un miembro vinculado (`linked_participant_id`): si
-gana, el premio cuenta para él en el podio y en los premios curiosos.
+Un nominado de tipo texto, imagen o vídeo puede tener uno o varios miembros vinculados
+(`linked_participant_ids`): si gana, el premio cuenta para cada uno en el podio y en los premios curiosos.
 
 Las nominaciones y los votos usan una clave foránea compuesta `(nominee_id, category_id)`, que impide
 votar en una categoría a un nominado de otra.

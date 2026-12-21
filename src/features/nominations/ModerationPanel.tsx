@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type SubmitEvent } from 'react'
-import type { CategoryRow, NomineeRow } from '@/lib/database.types'
+import type { CategoryRow, NomineeRow, ParticipantRow } from '@/lib/database.types'
 import { useMe } from '@/features/participants'
 import {
   Alert,
@@ -154,6 +154,65 @@ function EditNomineeForm({ nominee, onDone }: { nominee: NomineeRow; onDone: () 
   )
 }
 
+/** Miembros para los que cuenta un texto, imagen o vídeo si gana. */
+function LinkedMembers({
+  linkedIds,
+  participants,
+  disabled,
+  error,
+  onChange,
+}: {
+  linkedIds: string[]
+  participants: ParticipantRow[]
+  disabled: boolean
+  error: unknown
+  onChange: (ids: string[]) => void
+}) {
+  const linked = participants.filter((p) => linkedIds.includes(p.id))
+  const available = participants.filter((p) => !linkedIds.includes(p.id))
+  return (
+    <div className="mt-auto space-y-2">
+      <SelectField
+        label="Si gana, cuenta para"
+        value=""
+        disabled={disabled || available.length === 0}
+        onChange={(event) => {
+          if (event.target.value) onChange([...linkedIds, event.target.value])
+        }}
+      >
+        <option value="">
+          {linked.length ? 'Añadir otro miembro…' : 'Nadie. Elige un miembro…'}
+        </option>
+        {available.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.display_name}
+          </option>
+        ))}
+      </SelectField>
+      {linked.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {linked.map((p) => (
+            <li key={p.id}>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={disabled}
+                aria-label={`Quitar a ${p.display_name}`}
+                onClick={() => {
+                  onChange(linkedIds.filter((id) => id !== p.id))
+                }}
+              >
+                {p.display_name} ✕
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorAlert error={error} />
+    </div>
+  )
+}
+
 type Dialog =
   | { kind: 'add'; category: CategoryRow }
   | { kind: 'edit'; nominee: NomineeRow }
@@ -183,8 +242,8 @@ export function ModerationPanel() {
     onSettled: refresh,
   })
   const link = useMutation({
-    mutationFn: ({ id, participantId }: { id: string; participantId: string | null }) =>
-      updateNominee(id, { linked_participant_id: participantId }),
+    mutationFn: ({ id, participantIds }: { id: string; participantIds: string[] }) =>
+      updateNominee(id, { linked_participant_ids: participantIds }),
     onSettled: refresh,
   })
   const approveAll = useMutation({ mutationFn: approvePending, onSettled: refresh })
@@ -318,8 +377,8 @@ export function ModerationPanel() {
       </p>
       <p className="text-xs text-stone-500">
         <strong className="text-stone-400">Si gana, cuenta para</strong> vincula un texto, imagen o
-        vídeo con un miembro: si gana, el premio le suma en el podio y en los premios curiosos.
-        Puedes cambiarlo en cualquier fase.
+        vídeo con uno o varios miembros (por ejemplo, una pareja): si gana, cada uno suma el premio
+        en el podio y en los premios curiosos. Puedes cambiarlo en cualquier fase.
       </p>
 
       {visible.length === 0 ? (
@@ -360,28 +419,19 @@ export function ModerationPanel() {
                   </div>
                   <MediaView kind={nominee.kind} url={nominee.media_url} title={nominee.name} />
                   {nominee.kind !== 'participant' && !merged && (
-                    <div className="mt-auto space-y-2">
-                      <SelectField
-                        label="Si gana, cuenta para"
-                        value={
-                          (link.isPending && link.variables.id === nominee.id
-                            ? link.variables.participantId
-                            : nominee.linked_participant_id) ?? ''
-                        }
-                        disabled={link.isPending}
-                        onChange={(event) => {
-                          link.mutate({ id: nominee.id, participantId: event.target.value || null })
-                        }}
-                      >
-                        <option value="">Nadie</option>
-                        {(participants.data ?? []).map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.display_name}
-                          </option>
-                        ))}
-                      </SelectField>
-                      {link.variables?.id === nominee.id && <ErrorAlert error={link.error} />}
-                    </div>
+                    <LinkedMembers
+                      linkedIds={
+                        (link.isPending && link.variables.id === nominee.id
+                          ? link.variables.participantIds
+                          : nominee.linked_participant_ids) ?? []
+                      }
+                      participants={participants.data ?? []}
+                      disabled={link.isPending}
+                      error={link.variables?.id === nominee.id ? link.error : null}
+                      onChange={(participantIds) => {
+                        link.mutate({ id: nominee.id, participantIds })
+                      }}
+                    />
                   )}
                   {merged ? (
                     <p className="text-sm text-stone-400">Fusionado en «{merged.name}».</p>

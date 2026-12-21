@@ -1,6 +1,6 @@
 import type { NominationRow, ParticipantRow, VoteRow } from '@/lib/database.types'
 import { formatPercent, plural } from '@/shared/lib/format'
-import { countWins, creditedParticipant, type CategoryResult } from './results'
+import { countWins, creditedParticipants, type CategoryResult } from './results'
 
 export interface CuriousAward {
   id: string
@@ -123,10 +123,10 @@ export function computeCuriousAwards({
   const nominatedTimes = new Map<string, number>()
   for (const result of results) {
     for (const entry of result.entries) {
-      const person = creditedParticipant(entry.nominee)
-      if (!person || wins.has(person)) continue
       const count = revealedNominations.filter((n) => n.nominee_id === entry.nominee.id).length
-      increment(nominatedTimes, person, Math.max(count, 1))
+      for (const person of creditedParticipants(entry.nominee)) {
+        if (!wins.has(person)) increment(nominatedTimes, person, Math.max(count, 1))
+      }
     }
   }
   const unlucky = leaders(nominatedTimes)

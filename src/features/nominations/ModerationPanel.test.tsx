@@ -41,19 +41,28 @@ describe('vincular un nominado con un miembro', () => {
     await userEvent.selectOptions(screen.getByLabelText('Si gana, cuenta para'), 'victor')
     await waitFor(() => {
       expect(updateNominee).toHaveBeenCalledWith('El padre de Víctor', {
-        linked_participant_id: 'victor',
+        linked_participant_ids: ['victor'],
       })
     })
   })
 
-  it('se puede quitar el vínculo', async () => {
-    nominees = [{ ...nominee('Padre', 'x', null), linked_participant_id: 'ana' }]
+  it('admite varios miembros, como en una pareja', async () => {
+    nominees = [{ ...nominee('Pareja', 'x', null), linked_participant_ids: ['ana'] }]
     renderPanel()
-    const select = screen.getByLabelText('Si gana, cuenta para')
-    expect(select).toHaveValue('ana')
-    await userEvent.selectOptions(select, '')
+    await userEvent.selectOptions(screen.getByLabelText('Si gana, cuenta para'), 'victor')
     await waitFor(() => {
-      expect(updateNominee).toHaveBeenCalledWith('Padre', { linked_participant_id: null })
+      expect(updateNominee).toHaveBeenCalledWith('Pareja', {
+        linked_participant_ids: ['ana', 'victor'],
+      })
+    })
+  })
+
+  it('se puede quitar a uno y dejar al otro', async () => {
+    nominees = [{ ...nominee('Pareja', 'x', null), linked_participant_ids: ['ana', 'victor'] }]
+    renderPanel()
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar a ANA' }))
+    await waitFor(() => {
+      expect(updateNominee).toHaveBeenCalledWith('Pareja', { linked_participant_ids: ['victor'] })
     })
   })
 

@@ -26,7 +26,7 @@ const nominee = (id: string, name: string, participantId: string | null): Nomine
   participant_id: participantId,
   media_url: null,
   status: 'approved',
-  linked_participant_id: null,
+  linked_participant_ids: null,
   merged_into_id: null,
   created_by: null,
   created_at: '',

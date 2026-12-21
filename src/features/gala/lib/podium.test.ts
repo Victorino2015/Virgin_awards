@@ -5,10 +5,10 @@ import { computePodium } from './podium'
 
 describe('computePodium', () => {
   it('cuenta los nominados vinculados a un miembro', () => {
-    const father = { ...nominee('padre', 'x', null), linked_participant_id: 'a' }
+    const father = { ...nominee('padre', 'x', null), linked_participant_ids: ['a', 'b'] }
     const result = computeCategoryResult(category('x'), [father], [vote('x', 'b', 'padre')])
-    expect(computePodium([result], [person('a')])).toMatchObject([
-      { place: 1, wins: 1, people: [{ id: 'a' }] },
+    expect(computePodium([result], ['a', 'b', 'c'].map(person))).toMatchObject([
+      { place: 1, wins: 1, people: [{ id: 'a' }, { id: 'b' }] },
     ])
   })
 

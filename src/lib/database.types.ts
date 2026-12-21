@@ -62,8 +62,8 @@ export type NomineeRow = {
   kind: NomineeKind
   name: string
   participant_id: string | null
-  /** Miembro para el que cuenta si gana (solo textos, imágenes y vídeos) */
-  linked_participant_id: string | null
+  /** Miembros para los que cuenta si gana (solo textos, imágenes y vídeos) */
+  linked_participant_ids: string[] | null
   media_url: string | null
   status: NomineeStatus
   merged_into_id: string | null
@@ -123,12 +123,6 @@ export type Database = {
         [
           Rel<'nominees_category_id_fkey', ['category_id'], 'categories', ['id']>,
           Rel<'nominees_participant_id_fkey', ['participant_id'], 'participants', ['id']>,
-          Rel<
-            'nominees_linked_participant_id_fkey',
-            ['linked_participant_id'],
-            'participants',
-            ['id']
-          >,
           Rel<'nominees_merged_into_id_fkey', ['merged_into_id'], 'nominees', ['id']>,
           Rel<'nominees_created_by_fkey', ['created_by'], 'participants', ['id']>,
         ]
