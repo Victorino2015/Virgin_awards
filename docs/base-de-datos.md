@@ -48,15 +48,16 @@ votar en una categoría a un nominado de otra.
 
 ## Reglas (triggers)
 
-| Regla                                                                                   | Dónde              |
-| --------------------------------------------------------------------------------------- | ------------------ |
-| Solo se vota con la categoría en `voting_open`: al cerrarla los votos se bloquean solos | `check_vote`       |
-| Nadie se vota a sí mismo (ni siquiera en una importación)                               | `check_vote`       |
-| Solo se vota a nominados aprobados y no fusionados                                      | `check_vote`       |
-| Solo se nomina con la categoría en `nominations_open` y dentro del límite               | `check_nomination` |
-| Los nominados que propone un miembro entran como `pending` y a su nombre                | `prepare_nominee`  |
-| El vínculo de un nominado con un miembro solo lo pone el admin                          | `prepare_nominee`  |
-| Cada categoría limita los tipos de nominado (p. ej. solo vídeo)                         | `prepare_nominee`  |
+| Regla                                                                                    | Dónde              |
+| ---------------------------------------------------------------------------------------- | ------------------ |
+| Solo se vota con la categoría en `voting_open`: al cerrarla los votos se bloquean solos  | `check_vote`       |
+| Nadie se vota a sí mismo (ni siquiera en una importación)                                | `check_vote`       |
+| Nadie vota a un nominado vinculado consigo; los votos anteriores al vínculo se conservan | `check_vote`       |
+| Solo se vota a nominados aprobados y no fusionados                                       | `check_vote`       |
+| Solo se nomina con la categoría en `nominations_open` y dentro del límite                | `check_nomination` |
+| Los nominados que propone un miembro entran como `pending` y a su nombre                 | `prepare_nominee`  |
+| El vínculo de un nominado con un miembro solo lo pone el admin                           | `prepare_nominee`  |
+| Cada categoría limita los tipos de nominado (p. ej. solo vídeo)                          | `prepare_nominee`  |
 
 ## Quién ve qué (RLS)
 

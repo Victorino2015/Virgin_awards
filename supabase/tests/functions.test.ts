@@ -715,6 +715,56 @@ describe('nominados vinculados a miembros', () => {
     })
   })
 
+  const openVoting = (tx: Tx) =>
+    tx.query(`update public.categories set status = 'voting_open' where id = $1`, [
+      category('momento-epico'),
+    ])
+  const loginAs = (tx: Tx, username: string) =>
+    tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [user(username)])
+  const vote = (tx: Tx, username: string, nomineeId: string) =>
+    tx.query(
+      `insert into public.votes (category_id, participant_id, nominee_id) values ($1, $2, $3)
+       on conflict (category_id, participant_id) do update set nominee_id = excluded.nominee_id`,
+      [category('momento-epico'), participant(username), nomineeId],
+    )
+  const votedBy = (tx: Tx, username: string) =>
+    scalar<string>(
+      tx,
+      'select nominee_id as v from public.votes where category_id = $1 and participant_id = $2',
+      [category('momento-epico'), participant(username)],
+    )
+
+  it('un miembro vinculado no puede votarlo, pero sí a otro', async () => {
+    const error = await asUser(db, user('admin'), async (tx) => {
+      const mine = await add(tx, 'La pareja')
+      const other = await add(tx, 'Otra pareja')
+      await setLinks(tx, mine, ['ana', 'bruno'])
+      await setLinks(tx, other, ['bruno'])
+      await openVoting(tx)
+      await loginAs(tx, 'ana')
+      await vote(tx, 'ana', other)
+      expect(await votedBy(tx, 'ana')).toBe(other)
+      return errorOf(vote(tx, 'ana', mine))
+    })
+    expect(error).toMatch(/vinculado contigo/)
+  })
+
+  it('un voto anterior al vínculo se conserva, también al fusionar', async () => {
+    await asUser(db, user('admin'), async (tx) => {
+      const source = await add(tx, 'La pareja')
+      const target = await add(tx, 'La parejita')
+      await openVoting(tx)
+      await loginAs(tx, 'ana')
+      await vote(tx, 'ana', source)
+      await loginAs(tx, 'admin')
+      await setLinks(tx, source, ['ana'])
+      await setLinks(tx, target, ['ana'])
+      await tx.query('select public.admin_merge_nominees($1, $2)', [source, target])
+      await loginAs(tx, 'ana')
+      expect(await votedBy(tx, 'ana')).toBe(target)
+    })
+  })
+
   it('al borrar un miembro se quita del vínculo y quedan los demás', async () => {
     await asUser(db, user('admin'), async (tx) => {
       const id = await add(tx, 'La pareja')

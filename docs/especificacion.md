@@ -177,7 +177,7 @@ El orden prioriza la votación y las estadísticas antes que la gala, porque la 
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | Votación            | Nominal: quién votó qué solo se ve si el miembro entra con su usuario y accede a las estadísticas |
 | Acceso              | Usuario y contraseña por miembro                                                                  |
-| Autovoto            | Nadie puede votarse a sí mismo, pero sí votar al resto en todas las categorías                    |
+| Autovoto            | Nadie puede votarse a sí mismo ni a un nominado vinculado con él, pero sí al resto                |
 | Cambio de voto      | Se puede cambiar mientras la votación esté abierta (deducción, a confirmar)                       |
 | Resultados          | Solo se muestran al revelarlos                                                                    |
 | Correos             | No habrá                                                                                          |

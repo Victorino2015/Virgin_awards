@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { creditedParticipants } from '@/features/stats/lib/results'
 import type { CategoryRow, NomineeRow } from '@/lib/database.types'
 import { Badge, Button, Card, CardTitle, ErrorAlert } from '@/shared/components'
 import { NomineeCard } from './NomineeCard'
@@ -46,13 +47,20 @@ export function VoteCategory({
         <div role="radiogroup" aria-label={category.name} className="grid gap-3 sm:grid-cols-2">
           {nominees.map((nominee) => {
             const self = nominee.participant_id === myParticipantId
+            const linked = !self && creditedParticipants(nominee).includes(myParticipantId)
             return (
               <NomineeCard
                 key={nominee.id}
                 nominee={nominee}
                 selected={selected === nominee.id}
-                disabled={self}
-                disabledReason={self ? 'No puedes votarte a ti mismo' : undefined}
+                disabled={self || linked}
+                disabledReason={
+                  self
+                    ? 'No puedes votarte a ti mismo'
+                    : linked
+                      ? 'No puedes votar a un nominado vinculado contigo'
+                      : undefined
+                }
                 onSelect={() => {
                   setSelected(nominee.id)
                 }}

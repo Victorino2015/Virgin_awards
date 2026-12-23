@@ -34,12 +34,12 @@ const nominee = (id: string, name: string, participantId: string | null): Nomine
 
 const nominees = [nominee('n1', 'Ana', 'p-ana'), nominee('n2', 'Bruno', 'p-bruno')]
 
-function setup(currentNomineeId: string | null = null) {
+function setup(currentNomineeId: string | null = null, list = nominees) {
   const onVote = vi.fn()
   render(
     <VoteCategory
       category={category}
-      nominees={nominees}
+      nominees={list}
       myParticipantId="p-ana"
       currentNomineeId={currentNomineeId}
       saving={false}
@@ -60,6 +60,24 @@ describe('VoteCategory', () => {
     expect(self).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByRole('button', { name: 'Votar' })).toBeDisabled()
     expect(onVote).not.toHaveBeenCalled()
+  })
+
+  it('no deja votar a un nominado vinculado con uno mismo, aunque sea con más miembros', async () => {
+    const link = (id: string, name: string, ids: string[]) => ({
+      ...nominee(id, name, null),
+      linked_participant_ids: ids,
+    })
+    setup(null, [
+      link('n3', 'Mi pareja', ['p-bruno', 'p-ana']),
+      link('n4', 'Otra pareja', ['p-bruno', 'p-carla']),
+    ])
+    const mine = screen.getByRole('radio', { name: 'Mi pareja' })
+    expect(mine).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText('No puedes votar a un nominado vinculado contigo')).toBeInTheDocument()
+    await userEvent.click(mine)
+    expect(mine).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(screen.getByRole('radio', { name: 'Otra pareja' }))
+    expect(screen.getByRole('button', { name: 'Votar' })).toBeEnabled()
   })
 
   it('vota al nominado elegido', async () => {
